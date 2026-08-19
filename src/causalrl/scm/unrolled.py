@@ -34,6 +34,58 @@ Tensor = torch.Tensor
 Transition = Callable[[Tensor, object, Mapping[str, Tensor], Tensor], Tensor]
 
 
+def transition_from_scm(
+    scm: StructuralCausalModel,
+    *,
+    state: Sequence[str],
+    action: str,
+    next_state: Sequence[str],
+) -> Transition:
+    """Adapt a fitted one-step SCM into the :data:`Transition` callable this module consumes.
+
+    ``state[i]`` names the variable in column ``i`` of the state tensor and ``next_state[i]`` the
+    variable whose fitted mechanism produces it. ``action`` names the treatment variable; the
+    per-step action constant is broadcast to every row.
+
+    Scalar state only: :func:`build_unrolled_scm` supplies one ``noise_t`` per step, so several
+    produced columns would share a single noise draw. Multi-dimensional state needs a joint
+    process-noise distribution and is refused here rather than silently correlated.
+    """
+    if len(state) != len(next_state):
+        raise ValueError(
+            f"state and next_state must correspond positionally: "
+            f"{list(state)} vs {list(next_state)}"
+        )
+    if len(state) != 1:
+        raise NotImplementedError(
+            "transition_from_scm supports scalar state only (one state variable); "
+            f"got {list(state)}. Multi-dimensional state needs a joint process-noise distribution."
+        )
+    missing = [name for name in next_state if name not in scm.mechanisms]
+    if missing:
+        raise KeyError(f"fitted model has no mechanism for {missing}")
+
+    state_name, next_name = state[0], next_state[0]
+    mechanism = scm.mechanisms[next_name]
+
+    def transition(
+        state_t: Tensor, action_t: object, latents: Mapping[str, Tensor], noise_t: Tensor
+    ) -> Tensor:
+        # build_unrolled_scm's own state_0 arrives 1-D (n,) -- its exogenous sampler flattens
+        # every node's draw regardless of the declared distribution's event shape -- while a
+        # direct call, or a later step (fed by this function's own (n, 1) return), arrives
+        # 2-D. Flatten rather than index so both shapes work identically.
+        column = state_t.reshape(-1)
+        parent_values = {
+            state_name: column,
+            action: torch.full_like(column, float(action_t)),  # type: ignore[arg-type]
+        }
+        produced = mechanism(parent_values, noise_t)
+        return produced.reshape(-1, 1)
+
+    return transition
+
+
 class _Degenerate(Distribution):
     """Point-mass-at-zero placeholder for the per-step exogenous of a deterministic step.
 
