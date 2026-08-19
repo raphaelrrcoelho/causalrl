@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import torch
 from torch.distributions import Bernoulli, Normal
 
@@ -57,9 +58,20 @@ def test_horizon_must_be_positive():
     raise AssertionError("expected ValueError for horizon=0")
 
 
-def test_requires_at_least_one_latent():
-    try:
-        build_unrolled_scm(_gravity_transition, horizon=2, state0_dist=Normal(0.0, 1.0), latents={})
-    except ValueError:
-        return
-    raise AssertionError("expected ValueError for empty latents")
+def test_unrolled_scm_without_shared_latents() -> None:
+    # A fitted one-step transition has no shared latent parameter; the chain is still a valid DAG.
+    def transition(state, action, latents, noise):
+        return state + 1.0
+
+    scm = build_unrolled_scm(
+        transition,
+        horizon=3,
+        state0_dist=Normal(torch.zeros(1), torch.ones(1)),
+        latents={},
+    )
+
+    assert set(scm.graph.nodes) == {"state_0", "state_1", "state_2", "state_3"}
+    sample = scm.see(16, seed=0)
+    np.testing.assert_allclose(
+        sample["state_3"].numpy(), sample["state_0"].numpy() + 3.0, atol=1e-6
+    )

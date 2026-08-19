@@ -76,6 +76,7 @@ def build_unrolled_scm(
     latents:
         Shared latent node(s), e.g. ``{"F": Bernoulli(0.5)}``. Each is a parent of *every*
         transition step and is therefore interveneable via ``do`` / pinnable via ``abduct``.
+        May be empty, for dynamics with no shared latent parameter (a fitted transition, say).
     actions:
         Optional per-step action constants; ``actions[t]`` is passed to the transition that
         produces ``{prefix}_{t+1}``. Must have length ``horizon`` when given. ``None`` passes
@@ -96,8 +97,6 @@ def build_unrolled_scm(
     if actions is not None and len(actions) != horizon:
         raise ValueError(f"actions must have length horizon={horizon}, got {len(actions)}")
     latent_names = list(latents)
-    if not latent_names:
-        raise ValueError("at least one shared latent node is required")
     reserved = {f"{state_prefix}_{t}" for t in range(horizon + 1)}
     clash = reserved & set(latent_names)
     if clash:
