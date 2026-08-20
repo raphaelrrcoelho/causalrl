@@ -378,6 +378,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     ),
     "FitReport": ("causalrl.scm.fit", "FitReport"),
     "LinearGaussianFit": ("causalrl.scm.fitters", "LinearGaussianFit"),
+    "ModelBasedAgent": ("causalrl.agents.model_based", "ModelBasedAgent"),
     "NeuralFit": ("causalrl.scm.fitters", "NeuralFit"),
     "NodeFit": ("causalrl.scm.fit", "NodeFit"),
     "PoissonGLMFit": ("causalrl.scm.fitters", "PoissonGLMFit"),
@@ -389,6 +390,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "fit_scm": ("causalrl.scm.fit", "fit_scm"),
     "fit_scm_mec": ("causalrl.scm.fit", "fit_scm_mec"),
     "orient": ("causalrl.discovery", "orient"),
+    "transition_from_scm": ("causalrl.scm.unrolled", "transition_from_scm"),
 }
 
 #: The public surface, partitioned by what a reader is trying to do.
@@ -500,6 +502,7 @@ API_TIERS: dict[str, tuple[str, ...]] = {
         "LoggedDecisions",
         "MLPMechanism",
         "Mechanism",
+        "ModelBasedAgent",
         "NUTSNoisePosterior",
         "NeuralFit",
         "NeuralMechanism",
@@ -529,6 +532,7 @@ API_TIERS: dict[str, tuple[str, ...]] = {
         "fit_scm_mec",
         "generate_logs",
         "split_conformal_interval",
+        "transition_from_scm",
     ),
     # agents, environments, interventions, and the multi-agent surface
     "decision": (
@@ -797,6 +801,7 @@ __all__ = [
     "MLPMechanism",
     "Mechanism",
     "MechanismShift",
+    "ModelBasedAgent",
     "MultiplicativeWeights",
     "NUTSNoisePosterior",
     "NaiveOffline",
@@ -979,6 +984,7 @@ __all__ = [
     "stream_policy_value",
     "tipping_gamma",
     "topology_max_kind",
+    "transition_from_scm",
     "transport_estimand",
     "transport_formula",
     "transport_regret_certificate",

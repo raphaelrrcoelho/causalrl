@@ -223,3 +223,12 @@ def test_candidate_sequences_always_covers_every_first_action() -> None:
     sequences = agent._candidate_sequences()
     assert len(sequences) == agent.candidates
     assert {seq[0] for seq in sequences} == set(range(5))
+
+
+def test_top_level_exports() -> None:
+    import causalrl
+
+    assert causalrl.ModelBasedAgent is ModelBasedAgent
+    assert callable(causalrl.transition_from_scm)
+    assert "ModelBasedAgent" in causalrl.__all__
+    assert "transition_from_scm" in causalrl.__all__
