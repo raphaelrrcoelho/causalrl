@@ -5,20 +5,29 @@ data. This one fits a :class:`~causalrl.scm.scm.StructuralCausalModel` with
 :func:`~causalrl.scm.fit.fit_scm` and plans inside it, which is what makes the model-based half of
 `CausalMBRLAgent` literal rather than nominal.
 
-Planning is model-predictive control: score candidate action sequences by Monte-Carlo rollout in
-the model, play the first action of the best one, re-plan on the next observation. At
-``plan_horizon=1`` that reduces exactly to ``argmax_a E[Y | do(A=a)]``, so the one-step mode is
-checkable against the back-door planner without a separate code path.
+``act`` dispatches on whether dynamics were declared, not on ``plan_horizon``. Without
+``state``/``next_state`` (bandit mode) there is nothing to roll forward, so every action is
+valued by the marginal ``E[outcome | do(treatment=a)]`` under the fitted model. With
+``state``/``next_state`` declared, ``act`` instead plans by model-predictive control from the
+*observed* state at every horizon, including ``plan_horizon=1``: score candidate action
+sequences by Monte-Carlo rollout in the model, play the first action of the best one, re-plan on
+the next observation. The marginal route averages over whatever mix of states the fitted data
+contains, so once an action's payoff is state-dependent it can favour the wrong action for the
+wrong reason; planning from the observed state does not.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from itertools import product
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import torch
+from torch.distributions import Normal
 
 from causalrl.scm.fit import fit_scm
+from causalrl.scm.unrolled import build_unrolled_scm, transition_from_scm
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from causalrl.scm.fit import FitReport
@@ -31,9 +40,12 @@ __all__ = ["ModelBasedAgent"]
 class ModelBasedAgent:
     """Fit an SCM from offline data and plan in it.
 
-    ``plan_horizon=1`` values each action by ``E[outcome | do(treatment=a)]`` under the fitted
-    model. ``plan_horizon>1`` additionally requires ``state``/``next_state`` — the one-step
-    dynamics to unroll — and plans by rollout (Task 4).
+    Without ``state``/``next_state`` (bandit mode, so ``plan_horizon`` must be ``1``), ``act``
+    values each action by the marginal ``E[outcome | do(treatment=a)]`` under the fitted model.
+    With ``state``/``next_state`` declared, ``act`` instead plans by rollout at every horizon
+    (including ``plan_horizon=1``) starting from the observed state — model-predictive control:
+    score candidate action sequences by Monte-Carlo rollout in the fitted model, play the first
+    action of the best one.
     """
 
     def __init__(
@@ -87,14 +99,73 @@ class ModelBasedAgent:
         sample = scm.do({self.treatment: action}).see(self.n_rollouts, seed=self.seed)
         return float(sample[self.outcome].float().mean().item())
 
+    def _candidate_sequences(self) -> list[tuple[int, ...]]:
+        """All action sequences when the tree is small, a random sample otherwise."""
+        total = self.n_actions**self.plan_horizon
+        if total <= self.candidates:
+            return list(product(range(self.n_actions), repeat=self.plan_horizon))
+        rng = np.random.default_rng(self.seed)
+        drawn = rng.integers(0, self.n_actions, size=(self.candidates, self.plan_horizon))
+        return [tuple(int(a) for a in row) for row in drawn]
+
+    def _sequence_value(self, sequence: Sequence[int], start: float) -> float:
+        """Expected summed outcome of playing ``sequence`` from ``start`` in the fitted model."""
+        scm = self._require_model()
+        transition = transition_from_scm(
+            scm, state=self.state, action=self.treatment, next_state=self.next_state
+        )
+        # The unrolled chain's per-step exogenous MUST be the next_state mechanism's own fitted
+        # noise, not build_unrolled_scm's default point-mass-at-zero: a non-invertible (e.g.
+        # TabularCPT) mechanism reads that argument as a Uniform(0, 1) inverse-CDF quantile, not
+        # as additive noise, so a constant zero deterministically replays its smallest observed
+        # level at every step regardless of the parents -- the state chain would never advance.
+        unrolled = build_unrolled_scm(
+            transition,
+            horizon=self.plan_horizon,
+            state0_dist=Normal(
+                torch.tensor([start]),  # type: ignore[reportPrivateImportUsage]
+                torch.tensor([1e-6]),  # type: ignore[reportPrivateImportUsage]
+            ),
+            latents={},
+            actions=list(sequence),
+            process_noise_dist=scm.exogenous[self.next_state[0]],
+        )
+        chain = unrolled.see(self.n_rollouts, seed=self.seed)
+        reward = scm.mechanisms[self.outcome]
+        total = 0.0
+        for step, action in enumerate(sequence):
+            states = chain[f"state_{step}"].reshape(-1)
+            parent_values = {
+                self.state[0]: states,
+                self.treatment: torch.full_like(  # type: ignore[reportPrivateImportUsage]
+                    states, float(action)
+                ),
+            }
+            noise = torch.zeros_like(states)  # type: ignore[reportPrivateImportUsage]
+            total += float(reward(parent_values, noise).float().mean().item())
+        return total
+
     def act(self, observation: dict[str, Any]) -> int:
-        """Plan in the fitted model and return the action to play."""
+        """Plan in the fitted model and return the action to play.
+
+        Bandit mode (no ``state`` declared): ``argmax_a E[outcome | do(treatment=a)]``,
+        marginalised over the fitted state distribution -- unchanged since before multi-step
+        planning existed. Once ``state``/``next_state`` are declared, every horizon (including
+        ``plan_horizon=1``) instead plans by MPC from ``observation``'s state: score candidate
+        action sequences by Monte-Carlo rollout in the model, play the first action of the best
+        one.
+        """
         self._require_model()
-        if self.plan_horizon > 1:
-            raise NotImplementedError(
-                f"plan_horizon={self.plan_horizon} > 1 is not implemented yet: act() only plans "
-                "one step (plan_horizon=1) so far; multi-step rollout planning lands in a later "
-                "task"
-            )
-        self.values = [self._one_step_value(a) for a in range(self.n_actions)]
+        if not self.state:
+            self.values = [self._one_step_value(a) for a in range(self.n_actions)]
+            return int(np.argmax(np.asarray(self.values)))
+
+        start = float(observation[self.state[0]])
+        best_by_action: dict[int, float] = {}
+        for sequence in self._candidate_sequences():
+            value = self._sequence_value(sequence, start)
+            head = sequence[0]
+            if head not in best_by_action or value > best_by_action[head]:
+                best_by_action[head] = value
+        self.values = [best_by_action.get(a, float("-inf")) for a in range(self.n_actions)]
         return int(np.argmax(np.asarray(self.values)))
