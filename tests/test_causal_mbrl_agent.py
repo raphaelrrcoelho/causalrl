@@ -90,3 +90,39 @@ def test_routing_validation_errors() -> None:
     agent = CausalMBRLAgent(2, graph=w_graph, transport=("W",))
     with pytest.raises(ValueError):
         agent.fit({})  # transport fit without target_covariates
+
+
+def test_model_based_branch_routes_and_plans() -> None:
+    from causalrl.envs.suite.simpson_bandit import SimpsonBandit
+
+    env = SimpsonBandit(seed=0)
+    agent = CausalMBRLAgent(
+        n_actions=2, graph=env.graph, treatment="A", outcome="Y", model_based=True, seed=0
+    )
+    assert agent.strategy == "model_based"
+
+    agent.fit(env.sample(20_000, seed=0))
+    assert agent.act({"Z": 0}) in (0, 1)
+    assert "strategy=model_based" in agent.explain()
+    assert "families=" in agent.explain()
+    assert "min_holdout_score=" in agent.explain()
+
+
+def test_model_based_and_horizon_together_raise() -> None:
+    from causalrl.envs.suite.simpson_bandit import SimpsonBandit
+
+    env = SimpsonBandit(seed=0)
+    with pytest.raises(ValueError, match="model_based"):
+        CausalMBRLAgent(n_actions=2, graph=env.graph, model_based=True, horizon=3, n_states=2)
+
+
+def test_existing_routing_is_unchanged_by_the_new_branch() -> None:
+    from causalrl.envs.suite.simpson_bandit import SimpsonBandit
+
+    env = SimpsonBandit(seed=0)
+    assert CausalMBRLAgent(n_actions=2, graph=env.graph).strategy == "backdoor"
+    assert CausalMBRLAgent(n_actions=2, graph=env.graph, covariates=["Z"]).strategy == "g_formula"
+    assert (
+        CausalMBRLAgent(n_actions=2, graph=env.graph, continuous_confounder=True).strategy
+        == "function_approx"
+    )

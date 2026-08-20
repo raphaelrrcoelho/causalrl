@@ -61,12 +61,37 @@ class CausalMBRLAgent:
         outcome_model: Callable[[], Any] | None = None,
         horizon: int | None = None,
         n_states: int | None = None,
+        model_based: bool = False,
+        plan_horizon: int = 1,
+        state: Sequence[str] | None = None,
+        next_state: Sequence[str] | None = None,
         seed: int = 0,
     ) -> None:
         self.n_actions = n_actions
         self._tiers = tiers
         self._planner: Any
-        if horizon is not None:
+        if model_based and horizon is not None:
+            raise ValueError(
+                "model_based=True and horizon= select different planners; horizon= is the "
+                "sequential (DOVI) branch. Use plan_horizon= for model-based planning depth."
+            )
+        if model_based:
+            if graph is None:
+                raise ValueError("model_based mode requires a graph")
+            self.strategy = "model_based"
+            from causalrl.agents.model_based import ModelBasedAgent
+
+            self._planner = ModelBasedAgent(
+                n_actions,
+                graph=graph,
+                treatment=treatment,
+                outcome=outcome,
+                plan_horizon=plan_horizon,
+                state=state,
+                next_state=next_state,
+                seed=seed,
+            )
+        elif horizon is not None:
             if n_states is None:
                 raise ValueError("sequential mode (horizon set) requires n_states")
             self.strategy = "sequential"
@@ -182,4 +207,12 @@ class CausalMBRLAgent:
             parts.append(f"confounder={getattr(self._planner, 'confounder', None)}")
         if self.strategy == "g_formula":
             parts.append(f"covariates={list(getattr(self._planner, 'covariates', ()))}")
+        if self.strategy == "model_based":
+            report = getattr(self._planner, "fit_report", None)
+            if report is not None:
+                families = sorted({node.family for node in report.nodes})
+                worst = min(node.holdout_score for node in report.nodes)
+                parts.append("families={" + ", ".join(families) + "}")
+                parts.append(f"min_holdout_score={worst:.3f}")
+                parts.append(f"n_samples={report.n_samples}")
         return "CausalMBRLAgent(" + ", ".join(parts) + ")"
