@@ -232,3 +232,19 @@ def test_top_level_exports() -> None:
     assert callable(causalrl.transition_from_scm)
     assert "ModelBasedAgent" in causalrl.__all__
     assert "transition_from_scm" in causalrl.__all__
+
+
+def test_one_step_values_agree_with_the_backdoor_planner() -> None:
+    from causalrl.agents.mbrl import BackdoorAdjustedAgent
+
+    env = SimpsonBandit(seed=0)
+    data = env.sample(40_000, seed=1)
+
+    model_based = ModelBasedAgent(n_actions=2, graph=env.graph, n_rollouts=20_000, seed=0).fit(data)
+    model_based.act({"Z": 0})
+
+    backdoor = BackdoorAdjustedAgent(2, graph=env.graph)
+    backdoor.fit(data)
+
+    # Two routes to E[Y|do(A=a)]: adjustment on the table vs rollout in the fitted model.
+    np.testing.assert_allclose(model_based.values, backdoor.values, atol=0.03)
