@@ -9,4 +9,11 @@ def test_structure_gate_passes_at_reduced_size() -> None:
     result = run_structure_gate(n_seeds=3, n=8_000)
     assert result["causal_regret"] < result["wrong_structure_regret"]
     assert result["gap_ci_low"] > 0.0
+    assert result["n_seeds_causal_won"] == 3
     assert result["passed"] is True
+
+
+def test_randomized_log_shows_no_structure_advantage() -> None:
+    """Negative control: with no confounding, the wrong-structure model costs nothing."""
+    result = run_structure_gate(n_seeds=3, n=8_000, randomized=True)
+    assert result["gap_ci_low"] <= 0.0 <= result["gap_ci_high"]
