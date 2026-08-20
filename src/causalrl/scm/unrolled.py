@@ -119,6 +119,16 @@ def build_unrolled_scm(
         state tensor ``(n, state_dim)``, the step's action constant, a ``{name: tensor}`` mapping
         of the shared latent values, and the step's per-step exogenous tensor. Deterministic
         transitions simply ignore ``noise_t``.
+
+        **Shape landmine:** ``state_0`` itself arrives *1-D* -- ``(n,)``, not ``(n, state_dim)``
+        -- because exogenous draws are flattened at sampling time regardless of ``state0_dist``'s
+        declared event shape (``StructuralCausalModel._sample_exogenous`` does
+        ``dist.sample((n,)).reshape(n)`` unconditionally). Every later step instead receives
+        whatever shape ``transition`` returned for the step before it. Write ``transition``
+        shape-agnostically (e.g. ``state_t.reshape(-1)``) rather than indexing a column
+        (``state_t[:, 0]``) -- that form works from the second step on but raises ``IndexError``
+        on the first. :func:`transition_from_scm` is a reference implementation that already
+        handles this.
     horizon:
         Number of transition steps ``T``. The model has states ``{prefix}_0 .. {prefix}_T``.
     state0_dist:
