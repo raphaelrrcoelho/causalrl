@@ -111,3 +111,115 @@ def test_shooting_agrees_with_enumeration() -> None:
     sampled = _delayed_agent(plan_horizon=3)
     sampled.candidates = 4  # forces random shooting
     assert enumerated.act({"S": 0.0}) == sampled.act({"S": 0.0})
+
+
+def test_state_and_next_state_must_be_given_together() -> None:
+    # Regression: __init__ used to gate this only at plan_horizon > 1, so state=given,
+    # next_state=None, plan_horizon=1 silently built an agent that died later inside
+    # transition_from_scm instead of failing fast at construction.
+    env = SimpsonBandit(seed=0)
+    with pytest.raises(ValueError, match=r"state.*next_state"):
+        ModelBasedAgent(n_actions=2, graph=env.graph, state=("Z",))
+    with pytest.raises(ValueError, match=r"state.*next_state"):
+        ModelBasedAgent(n_actions=2, graph=env.graph, next_state=("Y",))
+
+
+def _binary_reward_data(n: int = 20_000, seed: int = 0) -> dict[str, np.ndarray]:
+    """Same S/A/S_next dynamics as the investment world, but Y is integer-valued (binary).
+
+    Exercises the reward noise contract: fit_scm routes an integer-valued column to TabularCPT
+    (not ANMFit), whose ``noise`` argument is a Uniform(0,1) quantile, not additive noise.
+    """
+    rng = np.random.default_rng(seed)
+    s = rng.integers(0, 2, size=n)
+    a = rng.integers(0, 2, size=n)
+    y = ((s == 1) & (a == 1)).astype(float)
+    return {
+        "S": s.astype(float),
+        "A": a,
+        "S_next": a.astype(float),
+        "Y": y,
+    }
+
+
+def _binary_reward_agent(plan_horizon: int) -> ModelBasedAgent:
+    return ModelBasedAgent(
+        n_actions=2,
+        graph=_delayed_reward_graph(),
+        treatment="A",
+        outcome="Y",
+        plan_horizon=plan_horizon,
+        state=["S"],
+        next_state=["S_next"],
+        n_rollouts=256,
+        seed=0,
+    ).fit(_binary_reward_data())
+
+
+def test_discrete_reward_is_not_forced_to_its_smallest_level() -> None:
+    # Y = 1{S=1, A=1} is integer-valued -> fit_scm routes it to TabularCPT, whose `noise`
+    # argument is a Uniform(0,1) quantile rather than additive noise. From S=0, only the plan
+    # that invests then cashes in reaches Y=1; reading the reward as "always the smallest
+    # observed level" (the bug) would silently return 0.0 for every sequence and never tell
+    # them apart.
+    agent = _binary_reward_agent(plan_horizon=2)
+    assert agent.act({"S": 0.0}) == 1
+    assert agent.values[0] == pytest.approx(0.0, abs=0.05)
+    assert agent.values[1] == pytest.approx(1.0, abs=0.05)
+
+
+def _extra_parent_graph() -> CausalGraph:
+    return CausalGraph(
+        directed_edges=[("S", "S_next"), ("A", "S_next"), ("S", "Y"), ("A", "Y"), ("Z", "Y")]
+    )
+
+
+def _extra_parent_data(n: int = 2000, seed: int = 0) -> dict[str, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    s = rng.integers(0, 2, size=n)
+    a = rng.integers(0, 2, size=n)
+    z = rng.integers(0, 2, size=n)
+    y = s + a + z + rng.normal(0.0, 0.1, size=n)
+    return {
+        "S": s.astype(float),
+        "A": a,
+        "Z": z.astype(float),
+        "S_next": a.astype(float),
+        "Y": y,
+    }
+
+
+def test_outcome_with_extra_parent_is_refused() -> None:
+    # Y also depends on confounder Z, which rollout planning does not roll forward -- act()
+    # must refuse with a clear message naming Z rather than crash on a bare KeyError three
+    # frames deep inside the fitted mechanism.
+    agent = ModelBasedAgent(
+        n_actions=2,
+        graph=_extra_parent_graph(),
+        treatment="A",
+        outcome="Y",
+        plan_horizon=2,
+        state=["S"],
+        next_state=["S_next"],
+    ).fit(_extra_parent_data())
+    with pytest.raises(ValueError, match="Z"):
+        agent.act({"S": 0.0})
+
+
+def test_candidate_sequences_always_covers_every_first_action() -> None:
+    # At n_actions=5, candidates=5, pure random shooting would cover all 5 first actions only
+    # ~3.8% of the time (5!/5**5); the missing-head patch guarantees it by construction, always.
+    agent = ModelBasedAgent(
+        n_actions=5,
+        graph=_delayed_reward_graph(),
+        treatment="A",
+        outcome="Y",
+        plan_horizon=3,
+        state=["S"],
+        next_state=["S_next"],
+        candidates=5,
+        seed=0,
+    )
+    sequences = agent._candidate_sequences()
+    assert len(sequences) == agent.candidates
+    assert {seq[0] for seq in sequences} == set(range(5))

@@ -45,7 +45,9 @@ class ModelBasedAgent:
     With ``state``/``next_state`` declared, ``act`` instead plans by rollout at every horizon
     (including ``plan_horizon=1``) starting from the observed state — model-predictive control:
     score candidate action sequences by Monte-Carlo rollout in the fitted model, play the first
-    action of the best one.
+    action of the best one. Rollout planning requires the outcome's only parents to be the state
+    variable and the treatment: any other parent is not rolled forward, so ``act`` refuses rather
+    than guess (see ``_require_supported_outcome``).
     """
 
     def __init__(
@@ -64,7 +66,14 @@ class ModelBasedAgent:
     ) -> None:
         if plan_horizon < 1:
             raise ValueError(f"plan_horizon must be >= 1, got {plan_horizon}")
-        if plan_horizon > 1 and (state is None or next_state is None):
+        if (state is None) != (next_state is None):
+            raise ValueError(
+                f"state and next_state must be declared together: got state={state!r}, "
+                f"next_state={next_state!r}. Declaring one without the other leaves the "
+                "one-step dynamics half-specified -- pass both (for rollout planning) or "
+                "neither (bandit mode)."
+            )
+        if plan_horizon > 1 and state is None:
             raise ValueError(
                 "plan_horizon > 1 requires state and next_state (the one-step dynamics to "
                 "unroll); without them there is nothing to roll forward"
@@ -94,19 +103,64 @@ class ModelBasedAgent:
             raise RuntimeError("call fit(data) before act(): there is no model to plan in")
         return self.scm
 
+    def _require_supported_outcome(self) -> None:
+        """Refuse the MPC route when the outcome has a parent rollout planning can't supply.
+
+        ``_sequence_value`` builds parent values for the outcome mechanism from only
+        ``{state[0], treatment}``. Any other parent -- a confounder, a second state variable --
+        is not rolled forward by the fitted transition, so there is no correct value to hand it.
+        Checked once, when ``act`` enters the MPC route, so the failure is a clear message naming
+        the offending parent(s) rather than a bare ``KeyError`` raised from inside the fitted
+        mechanism partway through a rollout.
+        """
+        scm = self._require_model()
+        allowed = {self.state[0], self.treatment}
+        extra = sorted(set(scm.mechanisms[self.outcome].parents) - allowed)
+        if extra:
+            raise ValueError(
+                f"rollout planning does not support outcome {self.outcome!r} parent(s) {extra}: "
+                "they are not rolled forward by the fitted transition, so there is no correct "
+                "value to supply for them. Rollout planning (state/next_state declared) "
+                f"requires the outcome's only parents to be the state variable "
+                f"{self.state[0]!r} and the treatment {self.treatment!r}."
+            )
+
     def _one_step_value(self, action: int) -> float:
         scm = self._require_model()
         sample = scm.do({self.treatment: action}).see(self.n_rollouts, seed=self.seed)
         return float(sample[self.outcome].float().mean().item())
 
     def _candidate_sequences(self) -> list[tuple[int, ...]]:
-        """All action sequences when the tree is small, a random sample otherwise."""
+        """All action sequences when the tree is small, a random sample otherwise.
+
+        The random-sample branch draws the usual bulk sample, then -- only if some first action
+        is completely absent from it -- reassigns one spare duplicate slot per missing action so
+        every first action always gets at least one candidate evaluated. Left unpatched, a first
+        action absent from the draw gets a silent ``-inf`` value in ``act`` and can never be
+        chosen, purely by chance of the draw. A slot is only reassigned if its head already has
+        another representative, so patching in a missing action never deletes another action's
+        only remaining one -- and when nothing is missing (the common case), the returned
+        sequences are exactly the original draw.
+        """
         total = self.n_actions**self.plan_horizon
         if total <= self.candidates:
             return list(product(range(self.n_actions), repeat=self.plan_horizon))
         rng = np.random.default_rng(self.seed)
         drawn = rng.integers(0, self.n_actions, size=(self.candidates, self.plan_horizon))
-        return [tuple(int(a) for a in row) for row in drawn]
+        sequences = [tuple(int(a) for a in row) for row in drawn]
+        counts: dict[int, int] = {}
+        for seq in sequences:
+            counts[seq[0]] = counts.get(seq[0], 0) + 1
+        missing = [a for a in range(self.n_actions) if a not in counts]
+        for a in missing:
+            victim = next((i for i, seq in enumerate(sequences) if counts[seq[0]] > 1), None)
+            if victim is None:
+                break  # candidates < n_actions: no spare slot left to reassign, best effort
+            counts[sequences[victim][0]] -= 1
+            tail = rng.integers(0, self.n_actions, size=self.plan_horizon - 1)
+            sequences[victim] = (a, *(int(t) for t in tail))
+            counts[a] = counts.get(a, 0) + 1
+        return sequences
 
     def _sequence_value(self, sequence: Sequence[int], start: float) -> float:
         """Expected summed outcome of playing ``sequence`` from ``start`` in the fitted model."""
@@ -132,17 +186,29 @@ class ModelBasedAgent:
         )
         chain = unrolled.see(self.n_rollouts, seed=self.seed)
         reward = scm.mechanisms[self.outcome]
+        reward_noise = scm.exogenous[self.outcome]
         total = 0.0
-        for step, action in enumerate(sequence):
-            states = chain[f"state_{step}"].reshape(-1)
-            parent_values = {
-                self.state[0]: states,
-                self.treatment: torch.full_like(  # type: ignore[reportPrivateImportUsage]
-                    states, float(action)
-                ),
-            }
-            noise = torch.zeros_like(states)  # type: ignore[reportPrivateImportUsage]
-            total += float(reward(parent_values, noise).float().mean().item())
+        # Same noise-contract fix as the transition above, applied to the reward: a discrete
+        # (e.g. binary) outcome is also fit non-invertibly, so `noise` must be a real draw from
+        # its own fitted exogenous distribution, not a constant zero -- else every row silently
+        # reads back as the outcome's smallest observed level regardless of its parents. One
+        # fork_rng span for the whole call (mirrors StructuralCausalModel._sample_exogenous) so
+        # each step below draws distinct, but still `self.seed`-reproducible, noise.
+        generator = torch.Generator()  # type: ignore[reportPrivateImportUsage]
+        generator.manual_seed(self.seed)
+        with torch.random.fork_rng():  # type: ignore[reportUnknownMemberType]
+            torch.random.set_rng_state(generator.get_state())  # type: ignore[reportUnknownMemberType]
+            for step, action in enumerate(sequence):
+                states = chain[f"state_{step}"].reshape(-1)
+                n = states.shape[0]
+                parent_values = {
+                    self.state[0]: states,
+                    self.treatment: torch.full_like(  # type: ignore[reportPrivateImportUsage]
+                        states, float(action)
+                    ),
+                }
+                noise = reward_noise.sample((n,)).reshape(n).float()  # type: ignore[reportPrivateImportUsage]
+                total += float(reward(parent_values, noise).float().mean().item())
         return total
 
     def act(self, observation: dict[str, Any]) -> int:
@@ -160,6 +226,7 @@ class ModelBasedAgent:
             self.values = [self._one_step_value(a) for a in range(self.n_actions)]
             return int(np.argmax(np.asarray(self.values)))
 
+        self._require_supported_outcome()
         start = float(observation[self.state[0]])
         best_by_action: dict[int, float] = {}
         for sequence in self._candidate_sequences():
