@@ -90,5 +90,11 @@ class ModelBasedAgent:
     def act(self, observation: dict[str, Any]) -> int:
         """Plan in the fitted model and return the action to play."""
         self._require_model()
+        if self.plan_horizon > 1:
+            raise NotImplementedError(
+                f"plan_horizon={self.plan_horizon} > 1 is not implemented yet: act() only plans "
+                "one step (plan_horizon=1) so far; multi-step rollout planning lands in a later "
+                "task"
+            )
         self.values = [self._one_step_value(a) for a in range(self.n_actions)]
         return int(np.argmax(np.asarray(self.values)))

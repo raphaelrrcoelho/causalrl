@@ -46,3 +46,18 @@ def test_multi_step_requires_state_and_next_state() -> None:
     env = SimpsonBandit(seed=0)
     with pytest.raises(ValueError, match=r"state.*next_state"):
         ModelBasedAgent(n_actions=2, graph=env.graph, plan_horizon=3)
+
+
+def test_plan_horizon_below_one_is_rejected() -> None:
+    env = SimpsonBandit(seed=0)
+    with pytest.raises(ValueError, match="plan_horizon"):
+        ModelBasedAgent(n_actions=2, graph=env.graph, plan_horizon=0)
+
+
+def test_act_refuses_multi_step_planning_for_now() -> None:
+    env = SimpsonBandit(seed=0)
+    agent = ModelBasedAgent(
+        n_actions=2, graph=env.graph, plan_horizon=3, state=("Z",), next_state=("Y",)
+    ).fit(_simpson_data())
+    with pytest.raises(NotImplementedError, match="plan_horizon"):
+        agent.act({"Z": 0})
