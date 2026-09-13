@@ -1,0 +1,89 @@
+\begin{thebibliography}{13}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Ahunbay and Bichler(2025)]{ahunbay2025semicoarse}
+Mete~{\c{S}}eref Ahunbay and Martin Bichler.
+\newblock Semicoarse correlated equilibria and lp-based guarantees for gradient
+  dynamics in normal-form games.
+\newblock \emph{arXiv:2502.20466}, 2025.
+
+\bibitem[Asker et~al.(2024)Asker, Fershtman, and Pakes]{asker2024impact}
+John Asker, Chaim Fershtman, and Ariel Pakes.
+\newblock The impact of artificial intelligence design on pricing.
+\newblock \emph{Journal of Economics \& Management Strategy}, 33\penalty0
+  (2):\penalty0 276--304, 2024.
+
+\bibitem[Banchio and Mantegazza(2022)]{banchio2022artificial}
+Martino Banchio and Giacomo Mantegazza.
+\newblock Artificial intelligence and spontaneous collusion.
+\newblock \emph{arXiv:2202.05946}, 2022.
+
+\bibitem[Bergemann et~al.(2022)Bergemann, Brooks, and
+  Morris]{bergemann2022counterfactuals}
+Dirk Bergemann, Benjamin Brooks, and Stephen Morris.
+\newblock Counterfactuals with latent information.
+\newblock \emph{American Economic Review}, 112\penalty0 (1):\penalty0 343--368,
+  2022.
+
+\bibitem[Bichler et~al.(2024)Bichler, Durmann, and
+  Oberlechner]{bichler2024online}
+Martin Bichler, Julius Durmann, and Matthias Oberlechner.
+\newblock Online optimization algorithms in repeated price competition:
+  Equilibrium learning and algorithmic collusion.
+\newblock \emph{arXiv:2412.15707}, 2024.
+
+\bibitem[Blum et~al.(2008)Blum, Hajiaghayi, Ligett, and Roth]{blum2008regret}
+Avrim Blum, MohammadTaghi Hajiaghayi, Katrina Ligett, and Aaron Roth.
+\newblock Regret minimization and the price of total anarchy.
+\newblock \emph{ACM Symposium on Theory of Computing (STOC)}, 2008.
+
+\bibitem[Calvano et~al.(2020)Calvano, Calzolari, Denicol{\`o}, and
+  Pastorello]{calvano2020artificial}
+Emilio Calvano, Giacomo Calzolari, Vincenzo Denicol{\`o}, and Sergio
+  Pastorello.
+\newblock Artificial intelligence, algorithmic pricing, and collusion.
+\newblock \emph{American Economic Review}, 110\penalty0 (10):\penalty0
+  3267--3297, 2020.
+
+\bibitem[Foster and Vohra(1997)]{foster1997calibrated}
+Dean~P. Foster and Rakesh~V. Vohra.
+\newblock Calibrated learning and correlated equilibrium.
+\newblock \emph{Games and Economic Behavior}, 21:\penalty0 40--55, 1997.
+
+\bibitem[Hart and Mas-Colell(2000)]{hart2000simple}
+Sergiu Hart and Andreu Mas-Colell.
+\newblock A simple adaptive procedure leading to correlated equilibrium.
+\newblock \emph{Econometrica}, 68\penalty0 (5):\penalty0 1127--1150, 2000.
+
+\bibitem[Hartline et~al.(2025)Hartline, Wang, and Zhang]{hartline2025refined}
+Jason~D. Hartline, Chang Wang, and Chenhao Zhang.
+\newblock Regulation of algorithmic collusion, refined: Testing pessimistic
+  calibrated regret.
+\newblock In \emph{Proceedings of the 2025 Symposium on Computer Science and
+  Law}, 2025.
+\newblock \doi{10.1145/3709025.3712217}.
+
+\bibitem[Klein(2021)]{klein2021autonomous}
+Timo Klein.
+\newblock Autonomous algorithmic collusion: Q-learning under sequential
+  pricing.
+\newblock \emph{The RAND Journal of Economics}, 52\penalty0 (3):\penalty0
+  538--558, 2021.
+
+\bibitem[Lomys and Magnolfi(2025)]{lomys2024estimation}
+Niccol{\`o} Lomys and Lorenzo Magnolfi.
+\newblock Estimation of games under no regret: Structural econometrics for ai.
+\newblock \emph{SSRN Working Paper 4269273; ACM Conference on Economics and
+  Computation (EC)}, 2025.
+
+\bibitem[Nekipelov et~al.(2015)Nekipelov, Syrgkanis, and
+  Tardos]{nekipelov2015econometrics}
+Denis Nekipelov, Vasilis Syrgkanis, and Eva Tardos.
+\newblock Econometrics for learning agents.
+\newblock In \emph{ACM Conference on Economics and Computation (EC)}, 2015.
+
+\end{thebibliography}

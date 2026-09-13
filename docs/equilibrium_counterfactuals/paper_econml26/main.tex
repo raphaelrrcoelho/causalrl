@@ -1,0 +1,239 @@
+% ============================================================================
+% EconML @ NeurIPS 2026 workshop submission (4-page short paper).
+% Theme 2: Ecosystems with Many Interacting Models -- "algorithmic collusion
+% among learning systems", "multi-agent learning dynamics in economic
+% environments". Non-archival; deadline 29 Aug 2026 AoE.
+%
+% Double-blind: the library is never named. The artifact reference in Sec. 6
+% points at an anonymized bundle.
+% ============================================================================
+\documentclass{article}
+\usepackage[dblblindworkshop]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{graphicx}
+
+\newcommand{\CCE}{\mathrm{CCE}}
+\newcommand{\CE}{\mathrm{CE}}
+\newcommand{\eps}{\varepsilon}
+
+\title{How Much Regret Hides Collusion?\\Limits of Measured-Regret Equilibrium Certificates}
+
+\author{Anonymous Author(s)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A natural outcome-based screen for algorithmic collusion needs no access to the sellers'
+algorithms: since the time-averaged play of no-external-regret learners approaches the
+coarse-correlated-equilibrium (CCE) set of the stage game, one can bound any linear functional of
+play by a pair of linear programs over that polytope and flag outcomes above the bound. Its honest
+finite-time form measures the realized regret $\eps$ and relaxes the polytope by it, rather than
+assuming no-regret in the limit. We ask what that screen catches. On a Cournot game at matched
+horizon it separates learning families cleanly: bootstrapped-value $Q$-learners escape the
+certified welfare ceiling, while on-policy policy-gradient populations---myopic \emph{and}
+farsighted---sit exactly on it in $576/576$ runs. On the manipulation instance of
+\citet{hartline2025refined}, where supra-competitive prices coexist with vanishing
+best-in-hindsight regret, the screen fires only when $\eps$ is \emph{assumed} to be zero. We
+compute the exact threshold at which it stops: a measured regret of $0.0032$, i.e.\ $2.03\%$ of
+the Nash payoff, makes the manipulation uncertifiable, and the play's own measured regret is
+$2.3\times$ past it. The binding constraint is the discharge, not the equilibrium notion---the
+coarse relaxation costs nothing here, since $\CE=\CCE$ on that instance. This is independent
+evidence for refining the regret notion rather than the equilibrium concept.
+\end{abstract}
+
+\section{The screen}
+\label{sec:screen}
+
+Regulators and platforms would like to detect supra-competitive pricing by learning agents from
+market data alone, without assuming which algorithm each seller runs. Learning theory offers a
+tempting hook. If every seller's external (best-in-hindsight) regret vanishes, the empirical joint
+distribution of play approaches the CCE set of the stage game \citep{hart2000simple,blum2008regret}.
+So fix a finite game $G$ with profiles $\mathcal{A}$ and a functional $f:\mathcal{A}\to\mathbb{R}$
+(a seller's profit, total welfare). Let $\mu$ be the empirical joint distribution of play and let
+\begin{equation}
+  \label{eq:polytope}
+  \CCE_\eps(G) \;=\; \Bigl\{\mu\in\Delta(\mathcal{A}) \;:\;
+  \textstyle\sum_{a} \mu(a)\,\bigl[u_i(a_i',a_{-i}) - u_i(a)\bigr] \le \eps
+  \quad \forall i,\ \forall a_i' \Bigr\}.
+\end{equation}
+Then $\min/\max$ of $\mathbb{E}_\mu[f]$ over $\CCE_\eps(G)$ are two linear programs, and they
+bracket the time-averaged behaviour of any population whose realized regret is at most $\eps$. The
+screen flags the market when the observed time-averaged $f$ lies \emph{above} that interval.
+
+Two ways to fix $\eps$. The asymptotic route sets $\eps=0$ and \emph{assumes} no-regret learning.
+The finite-time route \emph{measures} the realized maximal deviation gain of the observed $\mu$ and
+passes it as $\eps$; by construction $\mu$ is then feasible, so the bound is valid at the horizon
+actually run and needs no asymptotics and no assumption about the algorithms. The second is the
+honest one, and this paper is about what it costs. Throughout, an interval as wide as the range of
+$f$ is reported as an abstention rather than a finding.
+
+This instrument is close kin to several literatures: no-regret as the identifying behavioural
+assumption in econometrics \citep{nekipelov2015econometrics}, set identification over equilibrium
+polytopes \citep{bergemann2022counterfactuals}, and in particular the structural estimation of
+games under no regret of \citet{lomys2024estimation}, who develop the asymptotic BCCE version with
+its inference theory. Our contribution is not the bound but a measurement of its reach: which
+learners escape it, and how little regret it takes to blind it.
+
+\section{Which learners escape the bound}
+\label{sec:demarcation}
+
+We use a discrete Cournot duopoly ($P = 13 - (q_1+q_2)$, $c=1$, $q_i\in\{2,\dots,6\}$). Static
+Nash is $(4,4)$ with profit $16$ each; the joint-monopoly split $(3,3)$ pays $18$ each with a stage
+deviation temptation of $2$. The LP finds that the exact stage-CCE interval for \emph{total} profit
+is the degenerate point $\{32\}$: welfare is point-identified for every no-regret population in
+this game, so any supra-competitive total is a violation. All reported LP values carry
+machine-checked weak-duality certificates (slack ${\sim}10^{-14}$).
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Learning families against the certified welfare ceiling $\{32\}$. $\eps_T$ is the
+  measured realized regret; the last column counts runs whose welfare exceeds the ceiling. The
+  memory-1 $Q$ row is 3 seeds and the Hedge and stateless-$Q$ rows a single run each, all at
+  $T=2\times10^6$; PG rows are $R$ independent replicate populations (medians over replicates,
+  $T=2\times10^4$ for the myopic pair and $T=2\times10^6$ for the farsighted cell).}
+  \label{tab:demarcation}
+  \begin{tabular}{llrrr}
+    \toprule
+    population & state / objective & $\eps_T$ (median) & welfare (median) & outside $\CCE_0$ \\
+    \midrule
+    Hedge                         & stateless, no-regret            & 0.016 & 31.97 & 0/1 \\
+    $Q$, stateless                & stateless, bootstrapped         & 0.481 & 32.12 & 0/1 \\
+    $Q$, memory-1                 & memory-1, bootstrapped, $\gamma=0.95$ & 1.941 & \textbf{35.88} & \textbf{3/3} \\
+    PG, stateless ($R{=}256$)     & stateless, myopic               & 0.001 & 32.00 & 0/256 \\
+    PG, memory-1 ($R{=}256$)      & memory-1, myopic                & 0.001 & 32.00 & 0/256 \\
+    PG, memory-1 ($R{=}64$)       & memory-1, farsighted $\gamma=0.95$ & 0.005 & 32.00 & 0/64 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:demarcation} reports the outcome. Memory-1 $Q$-learners with bootstrapped values and
+$\gamma=0.95$ escape the ceiling, reaching welfare $35.9$ with $96$--$98\%$ of the mass on the
+joint-monopoly profile; their measured regret $\eps_T\approx1.94$ is almost exactly
+$(\text{temptation }2.0)\times(\text{collusive mass }0.97)$---the certificate reads off the forgone
+stage deviation the learned punishment scheme is enforcing. On-policy policy-gradient populations
+do not escape, and the matched-horizon cell is the informative one: at the same $T=2\times10^6$, in
+the same game, farsighted PG populations using truncated Monte-Carlo discounted returns
+($\gamma=0.95$, $n=32$, no critic) land on welfare $32.00$ in $64/64$ replicates. Within this
+design the driver is therefore \emph{value bootstrapping}, not memory and not farsightedness per
+se. The screen behaves as one would want on both sides: it does not endorse the static analysis for
+the family that colludes, and it does not raise an alarm on the families that do not.
+
+We stress what is and is not new, because the PG rows in particular are anticipated. That collusive
+outcomes depend on the learning algorithm's design rather than on explicit punishment machinery is
+established---\citet{asker2024impact} show it turns on the synchronicity of $Q$-updates,
+\citet{bichler2024online} find supra-competitive pricing among bandit learners only when all sellers
+run the same symmetric algorithm, and the $Q$-versus-policy-gradient asymmetry has been reported
+before \citep{calvano2020artificial,klein2021autonomous,banchio2022artificial}. Most directly,
+\citet{ahunbay2025semicoarse} prove that projected gradient ascent satisfies a stronger class of
+linear $\Phi$-regret, whose \emph{semicoarse} equilibria collapse to Nash in Bertrand competition:
+our PG rows are an empirical instance of a theorem, not a discovery. What Table~\ref{tab:demarcation}
+adds is that the separation is visible \emph{from outcomes alone}, through a bound that never
+inspects the algorithm, and that a matched-horizon design isolates bootstrapping from the two
+confounds it is usually bundled with. Caveats: one game, one grid whose
+1-unit discretisation creates three pure Nash on the total-quantity-8 anti-diagonal (so the
+\emph{degeneracy} of the welfare ceiling is partly an artifact, though the escape above it is not,
+being duality-certified); and entropy-regularised on-policy PG has a known bias toward stage-Nash
+play, which is part of the explanation rather than a confound of it.
+
+\section{The threshold where detection is lost}
+\label{sec:threshold}
+
+The previous section tests the screen against learners that were not trying to evade it.
+\citet{hartline2025refined} supply an adversary that is. In their dynamic imperfect price
+competition, a manipulator drives a mean-based learner to supra-competitive prices while
+\emph{both} sellers retain vanishing best-in-hindsight regret, at payoffs strictly above any
+correlated equilibrium---which is precisely why they argue for auditing a \emph{calibrated} regret
+instead. Since $\CCE\supseteq\CE$, their theorem leaves open whether a CCE-based screen is slacker
+still. We settle it on their instance.
+
+\paragraph{The instance.} Two sellers with costs $(0.1,0.2)$ on the price grid
+$0.05,0.10,\dots,0.95$; a buyer with valuations i.i.d.\ $U[0,1]^2$ buys from whichever seller
+maximises $v_i-p_i$ when that surplus is nonnegative. A closed-form allocation and an independent
+$4\times10^6$-sample simulation both reproduce their reported figures: equilibrium prices
+$(0.50,0.55)$ paying $(0.1595,0.1142)$ against their $(0.159,0.114)$, and the supra-competitive
+outcome $(0.60,0.65)$ paying $(0.1694,0.1221)$ against their $(0.169,0.122)$. As they report,
+$(0.50,0.55)$ is the unique pure Nash of the discretised game.
+
+\paragraph{The coarse relaxation costs nothing.} Solving both polytopes---$\CE$ with its $684$
+conditional deviation constraints, $\CCE$ with its $38$ unconditional ones, over $361$ profile
+weights---gives identical ceilings: $0.1595$ for seller 1, $0.1142$ for seller 2, $0.2737$ for
+total profit, against manipulated values of $0.1694$, $0.1221$ and $0.2914$. The headroom is
+$+0.0000$ on every functional. Eight random linear functionals are all extremal at the Nash point
+mass, so the CCE set of this instance \emph{is} the single Nash profile. The worry that CCE is too
+coarse a notion to screen with is not what bites here.
+
+\paragraph{What bites is $\eps$.} Figure~\ref{fig:ladder} shows the certified interval as a
+function of the regret it is discharged by. At $\eps=0$ the interval is the point $\{0.1595\}$ and
+the manipulation is flagged. But the upper endpoint rises at ${\approx}2.1$ payoff-units per unit
+of measured regret, while the whole manipulation is worth $+0.0099$. The crossing is at
+\begin{equation}
+  \eps^{\ast} = 0.00323,
+\end{equation}
+$2.03\%$ of the Nash payoff: any honestly measured regret above that value makes the manipulation
+uncertifiable. For calibration, the supra-competitive play's own measured regret is $0.0074$,
+already $2.3\times$ past the threshold, and at that value the screen returns the interval
+$[0.1299,0.1749]$---which \emph{contains} the manipulated payoff. The instrument does not err; it
+abstains, correctly, and abstention is useless to a regulator.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figs/eps_ladder.pdf}
+  \caption{The certified interval for seller-1 profit as a function of the measured regret
+  $\eps$ that discharges it, on the instance of \citet{hartline2025refined}. At $\eps=0$ the
+  polytope is a single point; the manipulated payoff (orange) is detected. Detection is lost at
+  $\eps^{\ast}=0.0032$, well below the regret the manipulated play itself measures.}
+  \label{fig:ladder}
+\end{figure}
+
+\paragraph{Reading.} The asymptotic and finite-time routes of Section~\ref{sec:screen} are not two
+presentations of one bound; they are different instruments. The first detects this manipulation but
+rests on an assumption the adversary is explicitly built to satisfy while violating its
+conclusion's spirit. The second assumes nothing and therefore cannot detect it. That gap---not the
+$\CE$/$\CCE$ distinction---is where the manipulation lives, and it is why the fix has to move up
+the regret hierarchy, to swap or calibrated notions \citep{foster1997calibrated,hartline2025refined},
+rather than sideways between equilibrium concepts. \citet{ahunbay2025semicoarse} supply the
+constructive half of that prescription: a stronger regret class buys a strictly smaller polytope,
+and it is exactly polytope size, priced in units of measured regret, that
+Figure~\ref{fig:ladder} shows a screen can afford. Section~\ref{sec:demarcation}'s $Q$-learners are
+caught only because they are extravagant: $\eps_T\approx1.9$ buys them a lot of slack, but they take
+far more surplus than the slack can explain.
+
+\section{Discussion}
+
+The screen's honest form is sound and it is not vacuous---it separates learning families that
+differ only in their update rule, from outcomes alone. But as a regulatory test it inherits a
+sharp asymmetry. It can certify that a market's outcome is consistent with competitive play, and it
+abstains loudly when it cannot; it cannot convict, because the regret budget that hides a profitable
+manipulation is a fraction of a percent of equilibrium profit. A per-se rule of the form
+``vanishing best-in-hindsight regret'' is, as \citet{hartline2025refined} argue on constructive
+grounds, satisfiable by a manipulated market; our contribution is to price that gap on their own
+instance in the units a screen would use.
+
+Limitations bound each claim. The demarcation is one game with one discretisation and one seed
+batch per cell. The threshold result is one instance: the cited theorem asserts the existence of a
+manipulable instance, and its witness need not be the simulation instance we reproduce, where the
+$\CE$/$\CCE$ gap happens to be exactly zero---on a game where that gap is positive, the coarse
+screen would be strictly slacker than the fine one and our first finding would read differently.
+We do not test swap-regret or calibrated-regret discharges, which is the obvious next experiment and
+the one the threshold argues for.
+
+\paragraph{Reproducibility.} All bounds are linear programs over the polytope in
+Eq.~\eqref{eq:polytope}; the ceilings in Section~\ref{sec:threshold} are cross-checked between two
+independent solvers, and the ones in Section~\ref{sec:demarcation} carry weak-duality certificates.
+An anonymized artifact reproducing every number, table and figure accompanies the submission.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

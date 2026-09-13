@@ -1,0 +1,224 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.23.10",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "1d0db38904205bec4d6f6f6a1f6cec3e",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "f1e7bd340c2ff9e2c102a09d6e764ddc",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"causal-rl-you-can-see-and-touch\">Causal RL you can <em>see and touch</em></h1>\n<span class=\"paragraph\">Not a course on causality \u2014 a chance to <strong>watch an RL agent act and learn</strong>, and see exactly\nwhere the causal information enters the decision. Three tiny bandit games, one per rung of the\nPearl hierarchy. The plots are <strong>interactive</strong> (hover to read values, zoom, and press \u25b6 Play to\nwatch a belief form); the <strong>\ud83c\udfb2 buttons</strong> play live rounds.</span>\n<table>\n<thead>\n<tr>\n<th>Demo</th>\n<th>What you see &amp; touch</th>\n<th style=\"text-align: center;\">Causal</th>\n<th style=\"text-align: center;\">Naive</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1. MABUC</td>\n<td>beliefs <strong>split by mood</strong> (animate it); pull once and compare samples</td>\n<td style=\"text-align: center;\">0.76</td>\n<td style=\"text-align: center;\">0.50</td>\n</tr>\n<tr>\n<td>2. POMIS</td>\n<td><strong>hover the 27 levers</strong>; the graph keeps only {\u2205, {X3}}</td>\n<td style=\"text-align: center;\">1.00</td>\n<td style=\"text-align: center;\">0.50</td>\n</tr>\n<tr>\n<td>3. Counterfactual</td>\n<td><strong>play single rounds</strong>; the agent reads its intent off the table</td>\n<td style=\"text-align: center;\">0.80</td>\n<td style=\"text-align: center;\">0.37</td>\n</tr>\n</tbody>\n</table>\n<blockquote>\n<span class=\"paragraph\">A standalone interactive <strong>HTML</strong> (no kernel needed, great for projecting/sharing) is exported\nwith marimo \u2014 see <code>examples/presentation/README.md</code>.</span>\n</blockquote></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "327d389489c6dba0bb83b8863aef1199",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "[Errno 12] Cannot allocate memory: '/mnt/c/Users/rapha/Documents/Code/causalrl/.venv/lib/python3.14/site-packages/torch/nn/intrinsic/quantized/dynamic'",
+          "traceback": null
+        }
+      ],
+      "console": [
+        {
+          "type": "stream",
+          "name": "stderr",
+          "text": "<span class=\"codehilite\"><div class=\"highlight\"><pre><span></span><span class=\"gt\">Traceback (most recent call last):</span>\n  File <span class=\"nb\">&quot;/tmp/marimo_28138/__marimo__cell_vblA_.py&quot;</span>, line <span class=\"m\">8</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"kn\">import</span><span class=\"w\"> </span><span class=\"nn\">_demos</span><span class=\"w\"> </span><span class=\"k\">as</span><span class=\"w\"> </span><span class=\"nn\">d</span>\n  File <span class=\"nb\">&quot;/mnt/c/Users/rapha/Documents/Code/causalrl/examples/presentation/_demos.py&quot;</span>, line <span class=\"m\">19</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"kn\">from</span><span class=\"w\"> </span><span class=\"nn\">causalrl.envs.suite.counterfactual_bandit</span><span class=\"w\"> </span><span class=\"kn\">import</span> <span class=\"p\">(</span>\n<span class=\"w\">    </span><span class=\"o\">...&lt;</span><span class=\"mi\">2</span> <span class=\"n\">lines</span><span class=\"o\">&gt;...</span>\n<span class=\"w\">    </span><span class=\"p\">)</span>\n  File <span class=\"nb\">&quot;/mnt/c/Users/rapha/Documents/Code/causalrl/src/causalrl/envs/suite/counterfactual_bandit.py&quot;</span>, line <span class=\"m\">16</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"kn\">import</span><span class=\"w\"> </span><span class=\"nn\">torch</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap&gt;&quot;</span>, line <span class=\"m\">1371</span>, in <span class=\"n\">_find_and_load</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap&gt;&quot;</span>, line <span class=\"m\">1342</span>, in <span class=\"n\">_find_and_load_unlocked</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap&gt;&quot;</span>, line <span class=\"m\">938</span>, in <span class=\"n\">_load_unlocked</span>\n  File <span class=\"nb\">&quot;/mnt/c/Users/rapha/Documents/Code/causalrl/.venv/lib/python3.14/site-packages/marimo/_output/formatters/formatters.py&quot;</span>, line <span class=\"m\">153</span>, in <span class=\"n\">exec_module</span>\n<span class=\"w\">    </span><span class=\"n\">loader_return_value</span> <span class=\"o\">=</span> <span class=\"n\">original_exec_module</span><span class=\"p\">(</span><span class=\"n\">module</span><span class=\"p\">)</span>\n  File <span class=\"nb\">&quot;/mnt/c/Users/rapha/Documents/Code/causalrl/.venv/lib/python3.14/site-packages/torch/__init__.py&quot;</span>, line <span class=\"m\">2331</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"kn\">import</span><span class=\"w\"> </span><span class=\"nn\">torch.nn.intrinsic</span>\n  File <span class=\"nb\">&quot;/mnt/c/Users/rapha/Documents/Code/causalrl/.venv/lib/python3.14/site-packages/torch/nn/intrinsic/__init__.py&quot;</span>, line <span class=\"m\">19</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"kn\">from</span><span class=\"w\"> </span><span class=\"nn\">torch.nn.intrinsic</span><span class=\"w\"> </span><span class=\"kn\">import</span> <span class=\"n\">modules</span><span class=\"p\">,</span> <span class=\"n\">qat</span><span class=\"p\">,</span> <span class=\"n\">quantized</span>  <span class=\"c1\"># noqa: F401</span>\n<span class=\"w\">    </span><span class=\"pm\">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">&quot;/mnt/c/Users/rapha/Documents/Code/causalrl/.venv/lib/python3.14/site-packages/torch/nn/intrinsic/quantized/__init__.py&quot;</span>, line <span class=\"m\">3</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"kn\">from</span><span class=\"w\"> </span><span class=\"nn\">torch.nn.intrinsic.quantized</span><span class=\"w\"> </span><span class=\"kn\">import</span> <span class=\"n\">dynamic</span><span class=\"p\">,</span> <span class=\"n\">modules</span>  <span class=\"c1\"># noqa: F401</span>\n<span class=\"w\">    </span><span class=\"pm\">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">&quot;/mnt/c/Users/rapha/Documents/Code/causalrl/.venv/lib/python3.14/site-packages/torch/nn/intrinsic/quantized/dynamic/__init__.py&quot;</span>, line <span class=\"m\">1</span>, in <span class=\"n\">&lt;module&gt;</span>\n<span class=\"w\">    </span><span class=\"kn\">from</span><span class=\"w\"> </span><span class=\"nn\">torch.nn.intrinsic.quantized.dynamic.modules</span><span class=\"w\"> </span><span class=\"kn\">import</span> <span class=\"o\">*</span>  <span class=\"c1\"># noqa: F403</span>\n<span class=\"w\">    </span><span class=\"pm\">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap&gt;&quot;</span>, line <span class=\"m\">1371</span>, in <span class=\"n\">_find_and_load</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap&gt;&quot;</span>, line <span class=\"m\">1333</span>, in <span class=\"n\">_find_and_load_unlocked</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap&gt;&quot;</span>, line <span class=\"m\">1267</span>, in <span class=\"n\">_find_spec</span>\n  File <span class=\"nb\">&quot;/mnt/c/Users/rapha/Documents/Code/causalrl/.venv/lib/python3.14/site-packages/marimo/_output/formatters/formatters.py&quot;</span>, line <span class=\"m\">129</span>, in <span class=\"n\">find_spec</span>\n<span class=\"w\">    </span><span class=\"n\">spec</span> <span class=\"o\">=</span> <span class=\"n\">original_find_spec</span><span class=\"p\">(</span><span class=\"n\">fullname</span><span class=\"p\">,</span> <span class=\"n\">path</span><span class=\"p\">,</span> <span class=\"n\">target</span><span class=\"p\">)</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap_external&gt;&quot;</span>, line <span class=\"m\">1292</span>, in <span class=\"n\">find_spec</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap_external&gt;&quot;</span>, line <span class=\"m\">1266</span>, in <span class=\"n\">_get_spec</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap_external&gt;&quot;</span>, line <span class=\"m\">1369</span>, in <span class=\"n\">find_spec</span>\n  File <span class=\"nb\">&quot;&lt;frozen importlib._bootstrap_external&gt;&quot;</span>, line <span class=\"m\">1412</span>, in <span class=\"n\">_fill_cache</span>\n<span class=\"gr\">OSError</span>: <span class=\"n\">[Errno 12] Cannot allocate memory: &#39;/mnt/c/Users/rapha/Documents/Code/causalrl/.venv/lib/python3.14/site-packages/torch/nn/intrinsic/quantized/dynamic&#39;</span>\n</pre></div>\n</span>",
+          "mimetype": "application/vnd.marimo+traceback"
+        }
+      ]
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "00c27f1362572482f635dc0dc9c08730",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"demo-1-mabuc-watch-the-belief-split-by-mood\">Demo 1 \u2014 MABUC: watch the belief split by mood</h2>\n<span class=\"paragraph\">A hidden mood drives both the lucky arm and the agent's gut <em>intuition</em> <code>I</code>. One line of theory:\nthe arms are identical under intervention, <marimo-tex class=\"arithmatex\">||(\\mathbb{E}[Y\\mid do(X{=}0)]=\\mathbb{E}[Y\\mid do(X{=}1)]=0.5||)</marimo-tex>,\nso choosing well is impossible without reading <code>I</code>.</span>\n<ul>\n<li><strong>Causal</strong>: one belief per <strong>(mood, arm)</strong> \u2192 learns \"in mood 0, arm 0 is lucky\".</li>\n<li><strong>Naive</strong>: one belief per <strong>arm</strong> \u2192 pools the moods, both arms stuck at 0.5.</li>\n</ul>\n<span class=\"paragraph\">Press <strong>\u25b6 Play</strong> (or drag) and watch the causal beliefs pull apart while the naive ones stay glued.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "27cb1a1045b12e0203dd6ae0dbbe6f69",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (OSError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "PKri",
+      "code_hash": "4be0d8c513a22afc528553d46ea6819e",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (OSError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Xref",
+      "code_hash": "31f8855cf7c534e832cf22ab6a478fef",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (OSError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "SFPL",
+      "code_hash": "4086e44dbb66b683a471459b33628ffe",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (OSError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "BYtC",
+      "code_hash": "221bfff431e58241f846782f13dba036",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"demo-2-pomis-touch-the-27-levers-keep-the-2-sets-that-matter\">Demo 2 \u2014 POMIS: touch the 27 levers, keep the 2 sets that matter</h2>\n<span class=\"paragraph\">The lever is now <em>which variables to set</em>. Chain <marimo-tex class=\"arithmatex\">||(X_1\\to X_2\\to X_3\\to Y||)</marimo-tex> with a hidden\nback-door <marimo-tex class=\"arithmatex\">||(X_1\\leftrightarrow Y||)</marimo-tex>; each of <marimo-tex class=\"arithmatex\">||(X_1,X_2,X_3||)</marimo-tex> is idle or forced to 0/1 \u2192 <strong>27 arms</strong>.\nOne line of theory: setting an upstream variable destroys the <marimo-tex class=\"arithmatex\">||(X_3\\to Y||)</marimo-tex> effect you want, so\nPOMIS proves only <marimo-tex class=\"arithmatex\">||(\\{\\varnothing,\\{X_3\\}\\}||)</marimo-tex> can be optimal.</span>\n<span class=\"paragraph\"><strong>Hover any bar</strong> to read a lever's true value and whether POMIS kept it \u2014 and notice that plain\n<em>observing</em> (<marimo-tex class=\"arithmatex\">||(\\varnothing||)</marimo-tex>) is the winner at value 1.0.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "RGSE",
+      "code_hash": "d1939bb40d4e3788349fbfdfddb80b32",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (OSError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Kclp",
+      "code_hash": "a2b2d5528461daa1117a541a0185c789",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (OSError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "emfo",
+      "code_hash": "1eb3394a8a1da971442342b854d6ba3d",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"demo-3-counterfactual-policy-play-one-round-at-a-time\">Demo 3 \u2014 Counterfactual policy: play one round at a time</h2>\n<span class=\"paragraph\">A 3-arm bandit where the lucky arm <em>is</em> the hidden state <marimo-tex class=\"arithmatex\">||(U||)</marimo-tex> and intent <marimo-tex class=\"arithmatex\">||(I=U||)</marimo-tex>. One line of\ntheory: every fixed intervention averages to chance, <marimo-tex class=\"arithmatex\">||(\\mathbb{E}[Y\\mid do(X{=}a)]\\approx0.37||)</marimo-tex>,\nbut the counterfactual <marimo-tex class=\"arithmatex\">||(\\mathbb{E}[Y_{do(a)}\\mid I{=}i]||)</marimo-tex> is sharp \u2014 play the arm matching your\nintent (the diagonal). Hover the table, then play rounds and watch it beat the naive guesser.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Hstk",
+      "code_hash": "b306eba35da75971a3bab4f3a3080c50",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (OSError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "nWHF",
+      "code_hash": "9a738a85bba233ba8165d516a795dac5",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (OSError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "iLit",
+      "code_hash": "7e96d1c418012089be7ba76bae229670",
+      "outputs": [
+        {
+          "type": "error",
+          "ename": "exception",
+          "evalue": "An ancestor raised an exception (OSError): ",
+          "traceback": null
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "ZHCJ",
+      "code_hash": "0508755f8a4d06d92ba292f1c4beb355",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"what-you-just-watched\">What you just watched</h2>\n<span class=\"paragraph\">In all three games the <strong>intervention</strong> signal alone was useless \u2014 every arm looked identical\nunder <marimo-tex class=\"arithmatex\">||(do||)</marimo-tex>. The causal agent won because it could <em>see and use</em> something extra, and you watched\nwhere:</span>\n<ol>\n<li><strong>MABUC</strong> \u2014 beliefs <strong>split by mood</strong>: the causal agent's arms pulled apart while the naive ones stayed glued at 0.5.</li>\n<li><strong>POMIS</strong> \u2014 the graph <strong>pruned 27 levers to {\u2205, {X3}}</strong> before any data; you hovered the rest and confirmed they're worse.</li>\n<li><strong>Counterfactual</strong> \u2014 the agent <strong>read its intent off a precomputed table</strong> and played the matching arm, round after round.</li>\n</ol>\n<h3 id=\"next-stops-in-causalrl\">Next stops in <code>causalrl</code></h3>\n<ul>\n<li><code>examples/offline_to_online.py</code> \u2014 learning from confounded logs (Manski bounds).</li>\n<li><code>identify_effect</code>, <code>certify_decision</code>, <code>manski_bounds</code> \u2014 the conservative identification layer.</li>\n<li>The docs <strong>Tour by Task</strong> covers transportability, discovery, imitation, curriculum, shaping and games.</li>\n</ul>\n<span class=\"paragraph\"><em>Standalone interactive HTML for projecting/sharing is exported with marimo \u2014 see <code>examples/presentation/README.md</code>.</em></span></span>"
+          }
+        }
+      ],
+      "console": []
+    }
+  ]
+}

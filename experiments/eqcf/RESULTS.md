@@ -195,3 +195,75 @@ bias toward stage-Nash play, which is part of the explanation, not a confound of
 SKIP locally (no `[jax]` extra in this env). Script is ready: vmapped Hedge replicates
 (N=10k × T=2k) against a single shared CCE polytope + one LP pair; run it in the CI jax lane or a
 GPU box for the throughput number.
+
+## E9 — does the T2 instrument catch the Hartline-style manipulation? (`e9_hartline_ce_cce.py`)
+
+Run 2026-08-17. Target: Hartline, Wang & Zhang, *Regulation of Algorithmic Collusion, Refined:
+Testing Pessimistic Calibrated Regret* (CS&Law 2025; arXiv:2501.09740), whose
+Theorem 5.3 constructs supra-competitive prices with **both** sellers keeping vanishing
+best-in-hindsight (external) regret, at payoffs strictly above any **correlated equilibrium**.
+Our instrument certifies containment in the **coarse** correlated equilibrium polytope,
+discharged by measured external regret — so the question is whether the CE→CCE slack lets the
+manipulation through.
+
+**Gate (their Sec. 6 instance reproduced).** Two sellers, c=(0.1, 0.2), prices 0.05..0.95 step
+0.05, one buyer with valuations i.i.d. U[0,1]². Closed-form allocation + independent 4M-sample
+Monte Carlo both give equilibrium (0.50, 0.55) → (0.1595, 0.1142) vs the paper's (0.159, 0.114),
+and supra-competitive (0.60, 0.65) → (0.1694, 0.1221) vs (0.169, 0.122). (0.50, 0.55) is the
+**unique** pure Nash of the discretised game, as they report. Gate PASS on all four numbers.
+
+**Result 1 — there is no CE→CCE headroom here.** LP ceilings (HiGHS; CE = 684 conditional
+constraints, CCE = 38 unconditional, both over 361 profile weights):
+
+| functional | manipulated | CE ceiling | CCE ceiling | headroom |
+|---|---|---|---|---|
+| seller 1 | 0.1694 | 0.1595 | 0.1595 | +0.0000 |
+| seller 2 | 0.1221 | 0.1142 | 0.1142 | +0.0000 |
+| total profit | 0.2914 | 0.2737 | 0.2737 | +0.0000 |
+
+Eight random linear functionals are all extremal at the Nash point mass: **the CCE set of this
+instance is the single Nash profile**, so CE = CCE = {Nash} and the coarse relaxation costs
+nothing. The hypothesis that CCE-containment is blind where CE-containment is not is **refuted
+on this instance**. Scope: Theorem 5.3 asserts *there exists an* instance; its witness need not
+be the Sec. 6 simulation instance reproduced here, where the CE/CCE gap is exactly zero.
+
+**Result 2 — the binding limitation is ε, not CE-vs-CCE.** Detection depends entirely on which
+regret is fed to the bound:
+
+| epsilon | seller-1 interval | width | verdict on 0.1694 |
+|---|---|---|---|
+| 0 (exact no-regret assumed) | [0.1595, 0.1595] | 0.0000 | **FIRES** |
+| 0.00100 | [0.1512, 0.1634] | 0.0121 | FIRES |
+| 0.00323 | — | — | **threshold** |
+| 0.00372 | [0.1407, 0.1700] | 0.0294 | SILENT |
+| 0.00744 (measured, supra point mass) | [0.1299, 0.1749] | 0.0450 | SILENT |
+
+The bound widens at ~2.1 payoff-units per unit of regret while the manipulation is worth only
++0.0099, so **a measured regret of 0.00323 — 2.03 % of the Nash payoff — makes it
+uncertifiable**. `certify_cce_do` at the measured ε returns BOUNDED with an interval that
+*contains* the manipulated payoff. The finite-time, measured-ε rung — the honest one, the one
+that needs no asymptotics — is exactly the rung the manipulation survives. This is an
+independent, quantified route to the same conclusion Hartline et al. reach by construction:
+best-in-hindsight regret is too weak a discharge, and the fix has to move up the regret
+hierarchy (swap / calibrated), not sideways from CE to CCE. (The companion ITCS 2025 paper of
+Arunachaleswaran, Collina, Kannan, Roth & Ziani argues the without-threats case separately.)
+
+**Result 3 — library defect found and FIXED (independent of the above).**
+`causalrl.magames._lp.solve_lp` returned `infeasible` on this nonempty CCE polytope whenever
+ε = 0 (361 variables, 38 constraints, empty interior), so `cce_bounds` /
+`certify_cce_do(no_regret=True)` **raised `RuntimeError` on a perfectly well-posed game** — the
+failure landing precisely on the degenerate polytopes the ladder would call IDENTIFIED. Root cause
+(traced, not guessed): the dense tableau is updated in place with no refactorisation, so across
+805 degenerate pivots round-off accumulated until `cond(B) = 1.4e18` and the maintained tableau
+drifted 7.4e19 from `B⁻¹A`; the drifted reduced costs read as optimal (min 0.0) while the true
+ones still had 366 improving columns, and phase 1 stalled at objective 1.0. Pivot magnitudes were
+*not* small (min 6.5e-6, median 1.04) — this is accumulation, not one bad pivot. Synthetic 19×19
+games do **not** reproduce it; the trigger is this instance's near-parallel constraints.
+
+Fix: rebuild the tableau from the pristine standard-form data every 32 pivots and, decisively,
+before any claim of optimality (`_REFACTOR_EVERY`, `_refactorize`). Regression test
+`tests/test_magames_lp.py::test_degenerate_pricing_polytope_is_not_reported_infeasible` (written
+first, watched fail with `infeasible != optimal`). Post-fix: `cce_bounds` matches HiGHS to ~1e-16
+on all three functionals, `certify_cce_do(no_regret=True)` returns **IDENTIFIED** 0.1595, and 82
+LPs over the ε-grid solve in 2.8 s. Full suite green; `ruff check .`, `ruff format --check .`,
+`pyright src` all clean.

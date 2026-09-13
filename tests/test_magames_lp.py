@@ -127,3 +127,43 @@ def test_duals_match_finite_differences() -> None:
         assert res.value is not None
         fd = (res.value - base.value) / h
         assert fd == pytest.approx(base.dual_ub[j], abs=1e-6)
+
+
+def _pricing_cce_program() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The CCE program of a 19x19 differentiated-price game (E9's instance).
+
+    Two sellers with costs (0.1, 0.2) on a 0.05..0.95 price grid; one buyer with valuations
+    i.i.d. U[0,1] buys from whoever maximises ``v_i - p_i`` when that surplus is nonnegative.
+    Its CCE polytope is the single Nash profile (0.50, 0.55), where seller 1 earns 0.1595 --
+    a nonempty but zero-width polytope whose many near-parallel constraints ill-condition the
+    simplex bases.
+    """
+    prices = np.round(np.arange(0.05, 0.9501, 0.05), 10)
+
+    def allocation(own: float, other: float) -> float:
+        d = other - own
+        start, end = min(max(own, -d), 1.0), min(max(own, 1.0 - d), 1.0)
+        ramp = 0.5 * (end**2 - start**2) + d * (end - start) if end > start else 0.0
+        return ramp + max(0.0, 1.0 - end)
+
+    u1 = np.array([[(p - 0.1) * allocation(p, q) for q in prices] for p in prices])
+    u2 = np.array([[(q - 0.2) * allocation(q, p) for q in prices] for p in prices])
+    deviations = [(u1[a, :][None, :] - u1).ravel() for a in range(len(prices))]
+    deviations += [(u2[:, a][:, None] - u2).ravel() for a in range(len(prices))]
+    return u1.ravel(), np.asarray(deviations, dtype=np.float64), u2.ravel()
+
+
+def test_degenerate_pricing_polytope_is_not_reported_infeasible() -> None:
+    # Regression: 800+ degenerate pivots on ill-conditioned bases drifted the tableau far enough
+    # that phase 1 stalled at objective 1.0 and the LP was misreported as infeasible.
+    objective, deviation_gains, _ = _pricing_cce_program()
+    n = objective.size
+    res = solve_lp(
+        objective,
+        a_ub=deviation_gains,
+        b_ub=np.zeros(deviation_gains.shape[0]),
+        a_eq=np.ones((1, n)),
+        b_eq=[1.0],
+    )
+    assert res.status == "optimal"
+    assert res.value == pytest.approx(0.1595, abs=1e-9)

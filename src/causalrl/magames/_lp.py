@@ -72,7 +72,7 @@ def solve_lp(
     phase1 = np.hstack([table, np.eye(m)])
     cost1 = np.concatenate([np.zeros(width), np.ones(m)])
     basis = list(range(width, width + m))
-    status = _simplex(phase1, rhs, cost1, basis, tol)
+    status = _simplex(phase1, rhs, cost1, basis, tol, a0=phase1.copy(), b0=rhs.copy())
     if status != "optimal" or float(cost1[basis] @ rhs) > np.sqrt(tol):
         return LPResult("infeasible", None, None)
     _pivot_out_artificials(phase1, rhs, basis, width, tol)
@@ -81,7 +81,7 @@ def solve_lp(
 
     # Phase 2: minimise the real objective from the feasible basis.
     cost2 = np.concatenate([cost, np.zeros(n_ub)])
-    status = _simplex(table, rhs, cost2, basis, tol)
+    status = _simplex(table, rhs, cost2, basis, tol, a0=table.copy(), b0=rhs.copy())
     if status != "optimal":
         return LPResult(status, None, None)
     solution = np.zeros(width)
@@ -93,15 +93,59 @@ def solve_lp(
     return LPResult("optimal", x, float(cost @ x), dual_ub)
 
 
+_REFACTOR_EVERY = 32
+
+
+def _refactorize(
+    table: FloatArray, rhs: FloatArray, basis: list[int], a0: FloatArray, b0: FloatArray
+) -> bool:
+    """Rebuild the tableau as ``B^-1 [A | b]`` from pristine data; ``False`` if ``B`` is singular.
+
+    ``a0``/``b0`` may be any row-equivalent form of the phase's system (phase 2 starts from
+    phase 1's reduced tableau), since ``B^-1 A`` is invariant under row operations on ``A``.
+    """
+    try:
+        factored = np.linalg.solve(a0[:, basis], np.hstack([a0, b0[:, None]]))
+    except np.linalg.LinAlgError:
+        return False
+    if not np.all(np.isfinite(factored)):
+        return False
+    table[:] = factored[:, :-1]
+    rhs[:] = factored[:, -1]
+    return True
+
+
 def _simplex(
-    table: FloatArray, rhs: FloatArray, cost: FloatArray, basis: list[int], tol: float
+    table: FloatArray,
+    rhs: FloatArray,
+    cost: FloatArray,
+    basis: list[int],
+    tol: float,
+    *,
+    a0: FloatArray,
+    b0: FloatArray,
 ) -> str:
-    """Tableau simplex with Bland's rule; mutates ``table``/``rhs``/``basis`` in place."""
+    """Tableau simplex with Bland's rule; mutates ``table``/``rhs``/``basis`` in place.
+
+    The tableau is updated in place by elimination, so on degenerate problems -- where hundreds of
+    pivots can pass with no objective progress -- round-off accumulates until the reduced costs no
+    longer describe the actual basis. It is therefore rebuilt from ``a0``/``b0`` every
+    ``_REFACTOR_EVERY`` pivots and, decisively, before any claim of optimality: a drifted tableau
+    hides improving columns, and in phase 1 that turns a feasible program into a false
+    ``"infeasible"``.
+    """
+    since_refresh = 0
     while True:
         reduced = cost - cost[basis] @ table
         candidates = np.flatnonzero(reduced < -tol)
         if candidates.size == 0:
-            return "optimal"
+            if since_refresh == 0 or not _refactorize(table, rhs, basis, a0, b0):
+                return "optimal"
+            since_refresh = 0
+            reduced = cost - cost[basis] @ table
+            candidates = np.flatnonzero(reduced < -tol)
+            if candidates.size == 0:
+                return "optimal"
         entering = int(candidates[0])  # Bland: smallest eligible index
         column = table[:, entering]
         rows = np.flatnonzero(column > tol)
@@ -113,6 +157,9 @@ def _simplex(
         leaving = int(ties[np.argmin(np.asarray(basis)[ties])])  # Bland: smallest basis index
         _pivot(table, rhs, leaving, entering)
         basis[leaving] = entering
+        since_refresh += 1
+        if since_refresh >= _REFACTOR_EVERY and _refactorize(table, rhs, basis, a0, b0):
+            since_refresh = 0
 
 
 def _pivot(table: FloatArray, rhs: FloatArray, row: int, col: int) -> None:
