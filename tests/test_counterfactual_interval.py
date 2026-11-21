@@ -3,12 +3,12 @@ import numpy as np
 import pytest
 
 from causalrl.exceptions import NotIdentifiableError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.counterfactual_bounds import (
     CounterfactualBound,
     counterfactual_interval,
 )
 from causalrl.scm.fit import fit_scm
-from causalrl.scm.graph import CausalGraph
 
 
 def _binary_data(p1: float, p0: float, n: int = 60_000, seed: int = 0) -> dict[str, np.ndarray]:
@@ -200,7 +200,7 @@ def test_evidence_must_cover_every_node():
 
 
 def test_interval_property_converts_for_the_bounds_surface():
-    from causalrl.identification.bounds import Interval
+    from causalrl.bounds.partial import Interval
 
     bound = CounterfactualBound(0.2, 0.7, True)
     assert bound.interval == Interval(0.2, 0.7)

@@ -7,10 +7,10 @@ over randomized certificates. Both targets are torch-free.
 from hypothesis import given
 from hypothesis import strategies as st
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify import Assumption, Certificate, EstimandSpec, Hedge, Kind, Provenance, Witness
 from causalrl.graphs import graph_hash
-from causalrl.identification.bounds import Interval
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 _NODES = ["A", "B", "C", "D"]
 _DagSpec = tuple[list[str], list[tuple[str, str]], list[tuple[str, str]]]

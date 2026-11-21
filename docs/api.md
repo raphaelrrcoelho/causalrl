@@ -11,7 +11,7 @@ The full-lifecycle agent front doors are `CausalMBRLAgent` (fit → act on confo
 
 ## Graphs
 
-::: causalrl.scm.graph.CausalGraph
+::: causalrl.graphs.causal_graph.CausalGraph
 
 ## Structural Causal Models
 
@@ -85,19 +85,19 @@ The `K`-head critic that makes it an algorithm (needs the `causalrl[torch]` extr
 
 ## Transportability
 
-::: causalrl.identification.transport.SelectionDiagram
+::: causalrl.transport.formula.SelectionDiagram
 
-::: causalrl.identification.transport.transport_formula
+::: causalrl.transport.formula.transport_formula
 
-::: causalrl.identification.transport.is_transportable
+::: causalrl.transport.formula.is_transportable
 
-::: causalrl.identification.transport.transported_effect
+::: causalrl.transport.formula.transported_effect
 
-::: causalrl.identification.transport.is_backdoor_admissible
+::: causalrl.transport.formula.is_backdoor_admissible
 
 ### General Transportability (sID)
 
-::: causalrl.identification.transport.transport_estimand
+::: causalrl.transport.formula.transport_estimand
 
 ::: causalrl.identification.id_algorithm.identify_transport
 
@@ -207,7 +207,7 @@ The `K`-head critic that makes it an algorithm (needs the `causalrl[torch]` extr
 
 ## Partial-Identification And OPE Bounds
 
-::: causalrl.identification.bounds.manski_bounds
+::: causalrl.bounds.partial.manski_bounds
 
 ::: causalrl.ope.bounds.ipw_sensitivity_bounds
 
@@ -233,13 +233,13 @@ one-call front door over the layers below.
 
 ::: causalrl.identification.decision.DecisionCertificate
 
-::: causalrl.identification.bounds.pivotality_certificate
+::: causalrl.bounds.partial.pivotality_certificate
 
-::: causalrl.identification.bounds.confounding_bias_bound
+::: causalrl.bounds.partial.confounding_bias_bound
 
-::: causalrl.identification.bounds.mi_flip_threshold
+::: causalrl.bounds.partial.mi_flip_threshold
 
-::: causalrl.identification.bounds.tipping_gamma
+::: causalrl.bounds.partial.tipping_gamma
 
 ## Unified Certificates (§5.2)
 
@@ -364,15 +364,15 @@ one-call front door over the layers below.
 
 ::: causalrl.identification.counterfactual_bounds.CounterfactualBound
 
-::: causalrl.identification.bounds.Interval
+::: causalrl.bounds.partial.Interval
 
-::: causalrl.identification.bounds.PivotalityCertificate
+::: causalrl.bounds.partial.PivotalityCertificate
 
 ::: causalrl.identification.estimate.PolicyValueContrast
 
-::: causalrl.identification.transport.TransportFormula
+::: causalrl.transport.formula.TransportFormula
 
-::: causalrl.identification.transport_regret.TransportRegretCertificate
+::: causalrl.transport.regret.TransportRegretCertificate
 
 ::: causalrl.identification.criteria.backdoor_adjustment_set
 
@@ -380,19 +380,19 @@ one-call front door over the layers below.
 
 ::: causalrl.transport.estimate.certify_transported_policy_value
 
-::: causalrl.identification.bounds.confounding_bias_per_step_bounds
+::: causalrl.bounds.partial.confounding_bias_per_step_bounds
 
 ::: causalrl.identification.counterfactual_bounds.counterfactual_interval
 
-::: causalrl.identification.transport_regret.decision_abstain_mask
+::: causalrl.transport.regret.decision_abstain_mask
 
-::: causalrl.identification.transport_regret.decision_flip_rate
+::: causalrl.transport.regret.decision_flip_rate
 
 ::: causalrl.identification.criteria.is_identifiable
 
 ::: causalrl.discovery.orient
 
-::: causalrl.identification.transport_regret.transport_regret_certificate
+::: causalrl.transport.regret.transport_regret_certificate
 
 
 ## Structural Models & Data — Complete Reference

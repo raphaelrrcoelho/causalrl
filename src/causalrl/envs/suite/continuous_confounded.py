@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 _BASE, _AMP, _CENTER, _WIDTH = 0.10, 1.20, 0.85, 0.10  # arm-1 reward bump q(1, z)
 _SLOPE = 0.45  # confounded-propensity slope; < 0.5 keeps positivity (overlap) at gamma=1

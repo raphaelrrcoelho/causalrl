@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 from causalrl.curriculum import PrerequisiteLearner, causal_curriculum
 from causalrl.envs.suite.curriculum import make_skill_chain, make_skill_diamond
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def test_causal_order_masters_goal_violating_order_does_not() -> None:

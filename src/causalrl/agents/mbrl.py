@@ -28,10 +28,10 @@ import numpy as np
 from causalrl.agents.base import BatchAgent
 from causalrl.data.dataset import ConfoundedTrajectoryDataset
 from causalrl.discovery import discover
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.criteria import backdoor_adjustment_set
 from causalrl.identification.id_algorithm import is_transportable_effect
 from causalrl.ope.certify import certify_policy
-from causalrl.scm.graph import CausalGraph
 
 
 def _backdoor_value(

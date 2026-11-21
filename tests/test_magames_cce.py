@@ -12,9 +12,9 @@ from collections.abc import Mapping
 import numpy as np
 import pytest
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import Kind
 from causalrl.games import CausalGame
-from causalrl.identification.bounds import Interval
 from causalrl.magames import (
     CCEPolytope,
     PayoffError,

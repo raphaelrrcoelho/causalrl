@@ -20,7 +20,7 @@ import torch
 from torch.distributions import Normal
 
 from causalrl.agents.online_causal_mbrl import OnlineCausalMBRL
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 

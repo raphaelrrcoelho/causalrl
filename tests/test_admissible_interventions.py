@@ -2,9 +2,9 @@
 
 import pytest
 
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.intervention_sets import AdmissibleInterventions, pomis
 from causalrl.intervention import InterventionSpace, canonical
-from causalrl.scm.graph import CausalGraph
 
 # C -> B, C -> D, C -> Y, D -> Y, with B <-> D.
 #

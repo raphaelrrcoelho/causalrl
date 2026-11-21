@@ -16,8 +16,8 @@ import pytest
 from causalrl.envs.suite.scbandit import StructuralCausalBanditEnv
 from causalrl.envs.suite.simpson_bandit import SimpsonBandit
 from causalrl.envs.wrapper import CausalEnvWrapper
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.fit import fit_scm
-from causalrl.scm.graph import CausalGraph
 from causalrl.scm.scm import StructuralCausalModel
 
 # Z confounds A and Y; action 1 is interventionally better (0.50 vs 0.40) while the naive

@@ -12,13 +12,13 @@ import pytest
 from torch import Tensor
 from torch.distributions import Bernoulli, Distribution, Uniform
 
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.id_algorithm import (
     estimate_transported_effect,
     identify_transport,
     is_identifiable_effect,
     is_transportable_effect,
 )
-from causalrl.scm.graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 

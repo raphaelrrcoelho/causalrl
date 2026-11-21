@@ -7,11 +7,11 @@ import torch
 from torch.distributions import Bernoulli, Distribution, Uniform
 
 from causalrl.exceptions import CausalGraphError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.counterfactual import (
     counterfactual_expectation,
     effect_of_treatment_on_treated,
 )
-from causalrl.scm.graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 

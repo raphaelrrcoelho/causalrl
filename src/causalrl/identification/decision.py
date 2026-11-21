@@ -3,9 +3,9 @@
 Given confounded / off-policy logs of a binary decision — "does action 1 outperform action 0?" —
 report whether that decision is robust to hidden confounding. It is an ergonomic orchestrator,
 not new theory: it composes the documented decision stack — the cheap sign-robustness
-certificate (:func:`~causalrl.identification.bounds.pivotality_certificate`) and, when logging
+certificate (:func:`~causalrl.bounds.partial.pivotality_certificate`) and, when logging
 propensities are supplied, the marginal-sensitivity-model tipping point
-(:func:`~causalrl.identification.bounds.tipping_gamma` over
+(:func:`~causalrl.bounds.partial.tipping_gamma` over
 :func:`~causalrl.ope.bounds.msm_contribution_bounds`) — into a single call with a human-readable
 verdict.
 """
@@ -17,7 +17,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from causalrl.identification.bounds import (
+from causalrl.bounds.partial import (
     Interval,
     PivotalityCertificate,
     pivotality_certificate,

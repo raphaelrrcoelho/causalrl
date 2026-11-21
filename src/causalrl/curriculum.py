@@ -16,7 +16,7 @@ from collections.abc import Sequence
 import numpy as np
 
 from causalrl.exceptions import CausalGraphError
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.shaping import TabularMDP
 
 __all__ = [

@@ -1,8 +1,8 @@
 import pytest
 
 from causalrl.exceptions import NotIdentifiableError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.criteria import backdoor_adjustment_set, is_identifiable
-from causalrl.scm.graph import CausalGraph
 
 
 def test_backdoor_set_for_confounded_triple():

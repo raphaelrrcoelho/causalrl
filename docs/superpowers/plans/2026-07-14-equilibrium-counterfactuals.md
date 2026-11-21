@@ -87,7 +87,7 @@
 ### Task 5: theory + novelty docs
 
 **Files:**
-- Create: `docs/equilibrium_counterfactuals/PROPOSAL.md` (user text verbatim), `THEORY.md`, `NOVELTY.md`, `PROGRESS.md`
+- Create: `docs/dev/equilibrium_counterfactuals/PROPOSAL.md` (user text verbatim), `THEORY.md`, `NOVELTY.md`, `PROGRESS.md`
 
 **Content:** THEORY.md — notation (two do() operators); **T1** for the linear class: equilibrium do = `(I−B_do)⁻¹E[u_do]`; constant-gain adaptive dynamics converge locally iff `B_do − I` Hurwitz (E-stability) — for γ<γ*; naive unrolling requires the strictly stronger `ρ(B_do)<1`; hence learning-limit do ≡ equilibrium do on the E-stable class, certified by `stability_margin`; proof by eigenvalue algebra, both directions. **T2**: no-regret population ⇒ empirical joint dist → CCE(G_do) (Hart–Mas-Colell); closedness ⇒ any limit of time-averaged linear functional lies in `[min,max]` over the polytope (LPs); degeneracy corollary (width 0 ⇔ equilibrium point prediction valid for every no-regret population); ε-regret robustness remark (bounds inflate continuously — LP sensitivity in the constraint RHS). **T3**: divergence-rate characterization `‖gap_k‖ ~ ρ(M)^k`, chaotic/limit-cycle regimes escape both semantics pointwise but not the T2 set when the game is finite; diagnostics table → certificate rungs. NOVELTY.md from Task 7 searches. PROGRESS.md status map. Commit `docs(eqcf): T1/T2/T3 theory + proposal + progress`.
 

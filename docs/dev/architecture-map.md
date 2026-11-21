@@ -205,7 +205,7 @@ numpy / pure-Python; no new dependencies.
 - **`meanfield/` (§8.2, EXPERIMENTAL/unstable) — removed in 3.0.0.** Was `MeanFieldGame` +
   `mean_field_equilibria` + `certify_mean_field_equilibrium` (`EMPIRICAL`), reachable only as
   `causalrl.meanfield`, never in the frozen top-level API (§14). Deleted alongside the other
-  RL-recentering removals (plan `docs/rl_recentering/PLAN.md`): zero consumers outside its own test,
+  RL-recentering removals (plan `docs/dev/rl_recentering/PLAN.md`): zero consumers outside its own test,
   and no RL concept under `agents/`/`envs/` was an instance of it.
 
 The magames public API is lazily exported from `causalrl.__init__`.

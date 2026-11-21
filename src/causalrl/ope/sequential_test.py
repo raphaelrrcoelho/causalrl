@@ -43,6 +43,7 @@ from typing import TypeVar
 
 import numpy as np
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -52,7 +53,6 @@ from causalrl.certify.certificate import (
     Provenance,
 )
 from causalrl.data.logged import LoggedDecisions
-from causalrl.identification.bounds import Interval
 
 __all__ = [
     "ConfidenceSequence",

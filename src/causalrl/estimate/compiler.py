@@ -40,9 +40,9 @@ from causalrl.estimate.estimators import (
 )
 from causalrl.exceptions import NotIdentifiableError
 from causalrl.graphs import graph_hash
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.criteria import backdoor_adjustment_set
 from causalrl.identification.id_algorithm import identify_effect
-from causalrl.scm.graph import CausalGraph
 
 __all__ = ["EstimandNotSupportedError", "EstimatorPlan", "certify_effect", "compile_estimand"]
 

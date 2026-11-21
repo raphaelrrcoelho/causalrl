@@ -21,7 +21,7 @@ from causalrl.agents.mbrl import (
     GFormulaBackdoorAgent,
     TransportBackdoorAgent,
 )
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 class CausalMBRLAgent:

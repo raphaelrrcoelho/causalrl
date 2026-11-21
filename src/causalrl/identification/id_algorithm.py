@@ -21,7 +21,7 @@ Faithful to:
 - S. Lee, J. Correa, E. Bareinboim, *General Identifiability with Arbitrary Surrogate Experiments*,
   UAI 2019 (gID — obtaining hedged c-factors from available experiments).
 
-No external code is ported; the recursion runs on our own :class:`~causalrl.scm.graph.CausalGraph`.
+No external code is ported; the recursion runs on our own :class:`~causalrl.graphs.CausalGraph`.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING, Literal, overload
 import numpy as np
 
 from causalrl.exceptions import CausalGraphError, NotIdentifiableError
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 if TYPE_CHECKING:
     from causalrl.certify.certificate import Certificate

@@ -34,6 +34,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`examples/empirical_game_pool.py`** — the measured case end to end: a thin round-robin abstains
   where a thick one certifies, and a truncated action grid is caught by its own boundary mass.
 
+### Changed
+- **One home per concept.** The packages that used to re-export code living elsewhere now hold it:
+  `causalrl.transport` owns the transportability decision (`transport/formula.py`, was
+  `identification/transport.py`) and the transfer-regret certificate (`transport/regret.py`, was
+  `identification/transport_regret.py`), and re-exports `localize_mechanism_shift` beside them;
+  `causalrl.bounds` owns `Interval` / `manski_bounds` / `tipping_gamma` / the pivotality and
+  confounding-bias bounds (`bounds/partial.py`, was `identification/bounds.py`); `causalrl.graphs`
+  owns `CausalGraph` (`graphs/causal_graph.py`, was `scm/graph.py`). `identification/` is now only
+  identification. Top-level names (`from causalrl import ...`) are unchanged.
+- **`causalrl.discovery` is a package**, split by algorithm into `ci`, `classes` (`CPDAG`/`PAG`),
+  `pc`, `interventional` and `fci`. `from causalrl.discovery import ...` is unchanged for every
+  public name; `discover_latent` joins its `__all__`. Private helpers moved with their algorithm
+  (`causalrl.discovery.pc.apply_meek_rules`, `.pc.pc_skeleton`, `.fci._rule1` ...).
+- **Developer notes moved to `docs/dev/`** (design docs, plans, progress logs, the architecture
+  audit, the equilibrium-counterfactuals paper) and are excluded from the site and the sdist. The two
+  user-facing write-ups are now `docs/results/causal-mbrl.md` and `docs/results/real-data.md`, in the
+  site navigation under *Results*.
+- `ROADMAP.md` rewritten for 3.x.
+
+### Deprecated
+- `causalrl.identification.transport`, `causalrl.identification.transport_regret`,
+  `causalrl.identification.bounds` and `causalrl.scm.graph` are aliases of their new homes (the
+  same module object, so private helpers and `monkeypatch` targets keep working) and emit a
+  `DeprecationWarning` on import, attributed to the importing line. They are removed in 4.0.
+  **Migration:** `causalrl.identification.transport` -> `causalrl.transport.formula`;
+  `causalrl.identification.transport_regret` -> `causalrl.transport.regret`;
+  `causalrl.identification.bounds` -> `causalrl.bounds.partial`; `causalrl.scm.graph` ->
+  `causalrl.graphs.causal_graph` -- or import the name from `causalrl`, `causalrl.transport`,
+  `causalrl.bounds` or `causalrl.graphs`.
+
 ## [3.0.0] - 2026-08-07
 
 ### Added
@@ -463,7 +493,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and causal-RL research tools."* All now carry the first sentence. The README's scope caveat is
   sharpened rather than dropped: the **planners and environments** are the demo-scale half, the
   **decision, certificate and OPE layers** are the half that runs on real data, and the recorded
-  real-data finding stays a negative (`docs/causal_mbrl_agent/REAL_DATA.md`). "How it compares" now
+  real-data finding stays a negative (`docs/results/real-data.md`). "How it compares" now
   maps the RL side too (`d3rlpy` trains, `causalrl.scale.d3rlpy` bridges, `certify_policy` decides),
   and `docs/api.md` leads with agents and environments instead of putting them behind graph algebra.
   Added `Topic :: Scientific/Engineering :: Information Analysis` and the `offline-rl` /
@@ -812,7 +842,7 @@ field, or behaviour changes; the `certify_decision` byte-for-byte regression pin
   `TrajectoryLog`; torch-free), and a white-box `DictNoiseLedger`.
 - **`graph_hash`** (`causalrl.graphs`): a canonical, order-invariant ADMG fingerprint for
   certificate provenance; and a NumPy-only array-API dispatch skeleton (`causalrl.backends`).
-- `docs/architecture-map.md` — the Phase-0 repo audit reconciling the layout with the 2.0 plan.
+- `docs/dev/architecture-map.md` — the Phase-0 repo audit reconciling the layout with the 2.0 plan.
 
 ### Deprecated
 - In causalrl 2.0 the bare inferential routines (`identify_effect`, `ipw_sensitivity_bounds`,

@@ -5,13 +5,13 @@ from __future__ import annotations
 import pytest
 
 from causalrl.exceptions import CausalGraphError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification._separation import d_separated as d_sep
-from causalrl.identification.transport import (
+from causalrl.transport.formula import (
     SelectionDiagram,
     is_transportable,
     transport_formula,
 )
-from causalrl.scm.graph import CausalGraph
 
 
 def test_m_separation_chain() -> None:

@@ -18,7 +18,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 # P(Y = 1 | A = a, Z = z), indexed [a, z].
 _P_REWARD = np.array([[0.6, 0.2], [0.7, 0.3]])

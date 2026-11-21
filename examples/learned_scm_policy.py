@@ -24,7 +24,7 @@ the logs are *confounded* and *offline* -- when the action you would read off ``
 the action ``E[Y | do(A)]`` implies. That is a narrow claim, and the second regime below shows the
 other side of it: on a randomized log the causal model buys exactly nothing, because there was
 nothing to fix. This is not a general RL improvement, and it is not an accuracy claim -- the
-project's real-data suite (``docs/causal_mbrl_agent/REAL_DATA.md``) already established that causal
+project's real-data suite (``docs/results/real-data.md``) already established that causal
 *point estimates* do not reliably beat strong contenders. What the structure buys here is the
 *decision*: which arm the agent converges on, and whether that arm is the right one.
 
@@ -44,8 +44,8 @@ from causalrl.agents.bandits import NaiveThompsonSampling
 from causalrl.envs.suite.scbandit import StructuralCausalBanditEnv
 from causalrl.envs.suite.simpson_bandit import SimpsonBandit
 from causalrl.envs.wrapper import CausalEnvWrapper
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.fit import fit_scm
-from causalrl.scm.graph import CausalGraph
 from causalrl.scm.scm import StructuralCausalModel
 
 CAUSAL_GRAPH = CausalGraph(directed_edges=[("Z", "A"), ("Z", "Y"), ("A", "Y")])

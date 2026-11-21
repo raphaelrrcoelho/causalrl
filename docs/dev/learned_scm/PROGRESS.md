@@ -170,7 +170,7 @@ SCM-consuming agent, `CounterfactualOptimalPolicy` (`agents/counterfactual.py:33
 caller assembles by hand. So the fitted SCM is an environment you can act in, but not a model any
 library agent plans in — estimand-level everywhere except the rollout path.
 
-**Why it still belongs here.** The half that exists is the half `docs/causal_mbrl_agent/DESIGN.md`
+**Why it still belongs here.** The half that exists is the half `docs/dev/causal_mbrl_agent/DESIGN.md`
 promised and never shipped, and it is the prerequisite for the other half. The library's RL spine
 (`envs/`, `agents/`, `factored_advantage`, `certify_policy`, the d3rlpy bridge) is real; this
 sub-project grew beside it and now touches it at exactly one point.

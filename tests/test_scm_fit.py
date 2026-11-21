@@ -7,6 +7,7 @@ from torch.distributions import Uniform
 
 from causalrl.discovery import CPDAG
 from causalrl.exceptions import NotIdentifiableError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.fit import fit_scm, fit_scm_mec
 from causalrl.scm.fitters import (
     ANMFit,
@@ -15,7 +16,6 @@ from causalrl.scm.fitters import (
     PoissonGLMFit,
     evaluate_holdout,
 )
-from causalrl.scm.graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism
 
 

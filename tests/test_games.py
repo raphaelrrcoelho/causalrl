@@ -7,7 +7,7 @@ import pytest
 from causalrl.envs.suite.games import coordination_game, matching_pennies, prisoners_dilemma
 from causalrl.exceptions import CausalGraphError
 from causalrl.games import CausalGame, best_response, is_nash_equilibrium, pure_nash_equilibria
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def test_prisoners_dilemma_dominant_defection_and_unique_ne() -> None:

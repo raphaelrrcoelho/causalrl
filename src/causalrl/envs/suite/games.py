@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from causalrl.games import CausalGame, decision_node, utility_node
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 _AGENTS = ("row", "col")
 _ACTIONS = {"row": (0, 1), "col": (0, 1)}

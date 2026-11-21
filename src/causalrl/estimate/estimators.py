@@ -26,6 +26,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from causalrl.bounds.partial import Interval
 from causalrl.estimate._stats import norm_ppf
 from causalrl.estimate.nuisance import (
     Classifier,
@@ -33,7 +34,6 @@ from causalrl.estimate.nuisance import (
     Regressor,
     RidgeRegressor,
 )
-from causalrl.identification.bounds import Interval
 
 __all__ = ["EffectEstimate", "estimate_ate"]
 

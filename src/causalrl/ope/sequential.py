@@ -29,6 +29,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -45,7 +46,6 @@ from causalrl.estimate.nuisance import (
     Regressor,
     RidgeRegressor,
 )
-from causalrl.identification.bounds import Interval
 
 __all__ = [
     "SequentialValueEstimate",

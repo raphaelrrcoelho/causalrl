@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from causalrl.discovery import _pc_skeleton, conditional_mutual_information, discover
+from causalrl.discovery import conditional_mutual_information, discover
+from causalrl.discovery.pc import pc_skeleton
 
 
 def _collider_data(n: int = 4000, seed: int = 0) -> dict[str, np.ndarray]:
@@ -33,7 +34,7 @@ def test_the_skeleton_is_independent_of_variable_order() -> None:
     ]
     skeletons = set()
     for order in orders:
-        adj, _ = _pc_skeleton(data, order, threshold=0.01, max_conditioning_size=3)
+        adj, _ = pc_skeleton(data, order, threshold=0.01, max_conditioning_size=3)
         skeletons.add(frozenset(frozenset((a, b)) for a in adj for b in adj[a]))
     assert len(skeletons) == 1, f"skeleton depends on variable order: {len(skeletons)} distinct"
 

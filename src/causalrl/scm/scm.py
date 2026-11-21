@@ -7,7 +7,7 @@ import torch
 from torch.distributions import Distribution
 
 from causalrl.exceptions import CausalGraphError, NotIdentifiableError, RealizabilityError
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 
 if TYPE_CHECKING:

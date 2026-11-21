@@ -1,6 +1,6 @@
 from causalrl.exceptions import NotIdentifiableError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.id_algorithm import is_identifiable_effect
-from causalrl.scm.graph import CausalGraph
 
 
 def backdoor_adjustment_set(graph: CausalGraph, treatment: str, outcome: str) -> set[str]:

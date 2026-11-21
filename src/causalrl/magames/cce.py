@@ -42,6 +42,7 @@ from itertools import product
 
 import numpy as np
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -53,7 +54,6 @@ from causalrl.certify.certificate import (
 )
 from causalrl.games import CausalGame
 from causalrl.graphs import graph_hash
-from causalrl.identification.bounds import Interval
 from causalrl.magames._lp import FloatArray, solve_lp
 
 __all__ = [

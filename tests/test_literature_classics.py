@@ -20,17 +20,17 @@ from torch import Tensor
 from torch.distributions import Bernoulli, Distribution, Uniform
 
 from causalrl.agents.bandits import CausalThompsonSampling, NaiveThompsonSampling
+from causalrl.bounds.partial import manski_bounds
 from causalrl.curriculum import curriculum_q_learning
 from causalrl.envs.suite.counterfactual_bandit import make_counterfactual_bandit_env
 from causalrl.envs.suite.mabuc import MABUCEnv
-from causalrl.identification.bounds import manski_bounds
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.id_algorithm import (
     estimate_effect,
     identify_transport,
     is_identifiable_effect,
     is_transportable_effect,
 )
-from causalrl.scm.graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 from causalrl.shaping import TabularMDP, q_learning

@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 
 from causalrl import ipw_sensitivity_bounds, tipping_gamma
-from causalrl.identification.bounds import Interval
+from causalrl.bounds.partial import Interval
 
 
 def main() -> None:

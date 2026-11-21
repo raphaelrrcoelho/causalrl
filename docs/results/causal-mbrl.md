@@ -4,7 +4,8 @@
 under confounding, and transports across a shift** beats correlational offline RL exactly where
 theory says it should — verified end to end across five milestones, every verdict CI-green.
 
-See `DESIGN.md` for the program and `PROGRESS.md` for the running log. All five harnesses are
+The design and running log are kept with the developer notes in the repository
+(`docs/dev/causal_mbrl_agent/DESIGN.md`, `PROGRESS.md`). All five harnesses are
 exported from `causalrl` and reproduce the numbers below.
 
 ## The dividing line

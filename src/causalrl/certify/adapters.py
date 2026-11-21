@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from causalrl.bounds.partial import Interval, PivotalityCertificate
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -19,9 +20,8 @@ from causalrl.certify.certificate import (
     Provenance,
     Witness,
 )
-from causalrl.identification.bounds import Interval, PivotalityCertificate
 from causalrl.identification.decision import DecisionCertificate
-from causalrl.identification.transport_regret import TransportRegretCertificate
+from causalrl.transport.regret import TransportRegretCertificate
 
 
 def _pivotality_to_certificate(c: PivotalityCertificate) -> Certificate:

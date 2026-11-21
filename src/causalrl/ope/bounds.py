@@ -1,7 +1,7 @@
 """Off-policy-evaluation bounds: what a policy could be worth when the logs are confounded.
 
 Partial-identification and sensitivity kernels for policy *value*, all returning an
-:class:`~causalrl.identification.bounds.Interval` (or, for the two ``return_certificate`` routines,
+:class:`~causalrl.bounds.partial.Interval` (or, for the two ``return_certificate`` routines,
 a ``BOUNDED`` :class:`~causalrl.certify.certificate.Certificate`):
 
 * :func:`causal_q_bounds` — Manski natural bounds on ``E[return | do(a), s]`` from confounded RL
@@ -15,7 +15,7 @@ a ``BOUNDED`` :class:`~causalrl.certify.certificate.Certificate`):
 
 The graph-side identification and sign-robustness kernels (``manski_bounds``,
 ``pivotality_certificate``, ``tipping_gamma``, …) stay in
-:mod:`causalrl.identification.bounds`; these are the ones an RL caller reaches for, so they live
+:mod:`causalrl.bounds.partial`; these are the ones an RL caller reaches for, so they live
 under :mod:`causalrl.ope` with the rest of off-policy evaluation. Every name here is additionally
 re-exported at the top level (``from causalrl import msm_policy_value_bounds``).
 """
@@ -27,9 +27,9 @@ from typing import TYPE_CHECKING, Literal, overload
 
 import numpy as np
 
+from causalrl.bounds.partial import Interval
 from causalrl.data.dataset import ConfoundedTrajectoryDataset
 from causalrl.exceptions import NotIdentifiableError
-from causalrl.identification.bounds import Interval
 
 if TYPE_CHECKING:
     from causalrl.certify.certificate import Certificate

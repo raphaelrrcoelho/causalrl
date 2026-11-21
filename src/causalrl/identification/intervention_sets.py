@@ -24,9 +24,9 @@ Algorithms:
 
 from collections.abc import Iterable
 
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.id_algorithm import is_identifiable_effect
 from causalrl.intervention import Intervention, InterventionSpace, canonical
-from causalrl.scm.graph import CausalGraph
 
 
 def _cc(graph: CausalGraph, node: str) -> frozenset[str]:

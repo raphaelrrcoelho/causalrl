@@ -18,6 +18,7 @@ from torch import Tensor
 from torch.distributions import Bernoulli, Distribution, Uniform
 
 from causalrl.exceptions import CausalGraphError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.id_algorithm import (
     Domain,
     estimate_transport_general,
@@ -26,7 +27,6 @@ from causalrl.identification.id_algorithm import (
     is_identifiable_effect,
     is_transportable_general,
 )
-from causalrl.scm.graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 

@@ -12,8 +12,8 @@ from causalrl.bounds.continuous import (
     certify_sensitivity_bounds,
     msm_sensitivity_bounds,
 )
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import Certificate, Kind
-from causalrl.identification.bounds import Interval
 from causalrl.ope.bounds import ipw_sensitivity_bounds
 
 

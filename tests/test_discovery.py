@@ -6,15 +6,11 @@ import numpy as np
 import pytest
 from torch.distributions import Bernoulli, Distribution, Uniform
 
-from causalrl.discovery import (
-    CPDAG,
-    _apply_meek_rules,
-    conditional_mutual_information,
-    discover,
-)
+from causalrl.discovery import CPDAG, conditional_mutual_information, discover
+from causalrl.discovery.pc import apply_meek_rules
 from causalrl.envs.suite.discovery import sample_discovery_data
 from causalrl.exceptions import CausalGraphError
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 
@@ -96,7 +92,7 @@ def test_meek_rule_r2_orients_a_chain() -> None:
     # R2: a directed path A -> B -> C with A - C undirected forces A -> C (avoiding a cycle).
     directed = {("A", "B"), ("B", "C")}
     undirected = {frozenset({"A", "C"})}
-    _apply_meek_rules(["A", "B", "C"], directed, undirected)
+    apply_meek_rules(["A", "B", "C"], directed, undirected)
     assert ("A", "C") in directed
     assert undirected == set()
 
@@ -105,5 +101,5 @@ def test_meek_rule_r3_orients_into_a_common_child() -> None:
     # R3: non-adjacent C, D both point into B with A - B, A - C, A - D undirected forces A -> B.
     directed = {("C", "B"), ("D", "B")}
     undirected = {frozenset({"A", "B"}), frozenset({"A", "C"}), frozenset({"A", "D"})}
-    _apply_meek_rules(["A", "B", "C", "D"], directed, undirected)
+    apply_meek_rules(["A", "B", "C", "D"], directed, undirected)
     assert ("A", "B") in directed

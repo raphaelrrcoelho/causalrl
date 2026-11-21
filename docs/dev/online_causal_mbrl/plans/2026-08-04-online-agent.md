@@ -7,7 +7,7 @@ observational logs — and replans as the belief sharpens.
 
 **Architecture:** one class, `src/causalrl/agents/online_causal_mbrl.py`, built entirely on existing
 primitives (`discover_interventional` → I-MEC, `fit_scm_mec` → belief, `scm.do().see()` → rollout
-values). See `docs/online_causal_mbrl/DESIGN.md` for rationale and prior-art citations.
+values). See `docs/dev/online_causal_mbrl/DESIGN.md` for rationale and prior-art citations.
 
 ## Global Constraints
 
@@ -103,7 +103,7 @@ refit_every=8, n_rollout=512, seed=0)` with `ingest`, `observe`, `refit`, `belie
 
 **Files:** create `examples/online_causal_mbrl.py`, `tests/test_online_causal_mbrl_example_smoke.py`;
 modify `src/causalrl/__init__.py`, `src/causalrl/agents/__init__.py`, `tests/test_public_api.py`,
-`docs/online_causal_mbrl/DESIGN.md` (results section), `CHANGELOG.md`.
+`docs/dev/online_causal_mbrl/DESIGN.md` (results section), `CHANGELOG.md`.
 
 - A synthetic world with exact ground truth where observation alone leaves ≥2 I-MEC members that
   **disagree about the optimal action**. Three arms: observational-only (plateaus wrong),

@@ -1,8 +1,8 @@
 import hypothesis.strategies as st
 from hypothesis import given, settings
 
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.intervention_sets import minimal_intervention_sets, pomis
-from causalrl.scm.graph import CausalGraph
 
 
 def fs(*names: str) -> frozenset[str]:

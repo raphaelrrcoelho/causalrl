@@ -17,7 +17,7 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from typing import Any
 
-from causalrl.identification.bounds import Interval
+from causalrl.bounds.partial import Interval
 
 _SCHEMA_VERSION = 1
 

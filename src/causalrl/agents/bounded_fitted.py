@@ -39,6 +39,7 @@ import numpy as np
 from causalrl.agents.base import BatchAgent
 from causalrl.agents.dovi import TransitionAssumption
 from causalrl.bounds.functional import FunctionalManskiBounds
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -49,7 +50,6 @@ from causalrl.certify.certificate import (
 )
 from causalrl.estimate.nuisance import Regressor, RidgeRegressor
 from causalrl.exceptions import UnverifiedAssumptionError
-from causalrl.identification.bounds import Interval
 from causalrl.state import FeatureTransition, FloatArray, StateEncoder, unpack_transitions
 
 __all__ = ["BoundedFittedQIteration"]

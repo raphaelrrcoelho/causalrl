@@ -19,7 +19,7 @@ The only cross-edge in `src/` is `transport/estimate.py:36`. No test exercises b
 The worst finding is inside the RL half, not outside it: **five of six back-door planners' `act()`
 return a constant and discard the observation entirely** — `return int(self._best_action)`, identical
 at `agents/mbrl.py:181,246,305,388,495`. Nine of fifteen public agent classes never update from
-experience. (Correction to `docs/learned_scm/PROGRESS.md:162`: it is 5 of 6, not 6 — the `"sequential"`
+experience. (Correction to `docs/dev/learned_scm/PROGRESS.md:162`: it is 5 of 6, not 6 — the `"sequential"`
 route dispatches to `DOVI`, which does genuine backward induction at `agents/dovi.py:100-111`.)
 
 ## Global constraints

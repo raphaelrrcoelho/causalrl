@@ -4,8 +4,8 @@ from typing import Any
 import numpy as np
 
 from causalrl.agents.base import Agent
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.intervention_sets import pomis
-from causalrl.scm.graph import CausalGraph
 
 
 class _ArmSubsetThompsonSampling(Agent):

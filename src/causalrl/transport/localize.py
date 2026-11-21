@@ -45,7 +45,7 @@ from causalrl.certify.certificate import (
     Witness,
 )
 from causalrl.discovery import conditional_mutual_information
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 __all__ = ["MechanismShift", "ShiftReport", "localize_mechanism_shift"]
 

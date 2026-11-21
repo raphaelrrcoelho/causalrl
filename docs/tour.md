@@ -218,7 +218,7 @@ arm, while on a randomized log the causal structure buys nothing.
 This is the **model-learning half** of model-based RL. The acting half here is a rollout, not a
 planner: `CausalMBRLAgent` builds its adjusted-value table straight from columnar data and has no
 seam that takes a `StructuralCausalModel`, so it cannot yet plan *inside* a fitted model. That
-wiring is sub-project 4 (`docs/learned_scm/DESIGN.md` §11), not something this section implies.
+wiring is sub-project 4 (`docs/dev/learned_scm/DESIGN.md` §11), not something this section implies.
 
 Counterfactuals on a fitted model return an interval, not a point *where a discrete mechanism is
 involved*: observational data pins `P(V | parents)` but not the noise-to-value coupling, so

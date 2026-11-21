@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -20,10 +21,9 @@ from causalrl.certify.certificate import (
     Witness,
 )
 from causalrl.graphs import graph_hash
-from causalrl.identification.bounds import Interval
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.id_algorithm import identify_effect
 from causalrl.ope.bounds import ipw_sensitivity_bounds, msm_policy_value_bounds
-from causalrl.scm.graph import CausalGraph
 
 
 def identify_effect_certified(

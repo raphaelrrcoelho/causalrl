@@ -9,9 +9,9 @@ import pytest
 pytest.importorskip("numpyro")
 pytest.importorskip("jax")
 
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.continuous.bayesian_fit import BayesianLinearFit
 from causalrl.scm.fit import fit_scm
-from causalrl.scm.graph import CausalGraph
 
 
 def test_posterior_mean_recovers_the_generating_coefficients():

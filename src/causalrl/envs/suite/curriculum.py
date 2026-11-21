@@ -6,7 +6,7 @@ means the parent must be mastered before the child) plus the goal skill.
 
 from __future__ import annotations
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def make_skill_chain(length: int = 4) -> tuple[CausalGraph, str]:

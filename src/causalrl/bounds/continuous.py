@@ -18,6 +18,7 @@ from typing import Any
 
 import numpy as np
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -26,7 +27,6 @@ from causalrl.certify.certificate import (
     Provenance,
 )
 from causalrl.estimate.nuisance import Classifier, LogisticRegressor
-from causalrl.identification.bounds import Interval
 from causalrl.ope.bounds import ipw_sensitivity_bounds
 
 __all__ = [

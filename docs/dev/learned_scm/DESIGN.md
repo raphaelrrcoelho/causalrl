@@ -4,7 +4,7 @@
 - **Status:** Approved design (brainstorming). Next step: implementation plan (writing-plans).
 - **Branch:** `learn-the-scm`
 - **Program position:** sub-project 1 of 4. Sequence: **1 → 4 → 3 → 2**.
-- **Parent program:** `docs/causal_mbrl_agent/DESIGN.md` — this builds the SCM-belief half that
+- **Parent program:** `docs/dev/causal_mbrl_agent/DESIGN.md` — this builds the SCM-belief half that
   program specified but never implemented.
 
 ## 1. Motivation
@@ -15,7 +15,7 @@ CPDAG that `DiscoveryBackdoorAgent` mines for a back-door adjustment set and the
 `NeuralMechanism` (`src/causalrl/scm/mechanisms.py:60`) is documented as making the SCM a neural
 causal model and is trained nowhere — it appears in one unit test.
 
-`docs/causal_mbrl_agent/DESIGN.md:74` promised an SCM belief of "graph + mechanisms + confounding".
+`docs/dev/causal_mbrl_agent/DESIGN.md:74` promised an SCM belief of "graph + mechanisms + confounding".
 What shipped is the graph → adjustment-set half. The mechanism-learning half was never built, which
 is why the agent's only distinctive output is a robustness band: with no learned model, a
 sensitivity certificate is the *only* thing it can add to a point estimate.
@@ -312,7 +312,7 @@ discovery in M1a and never executed.
 ### Real-data cross-check (credibility, runnable example)
 
 Fit on NHEFS and Coat; check `scm.do()` **agrees within CI** with the g-formula / AIPW numbers the
-existing real-data suite already produced (`docs/causal_mbrl_agent/REAL_DATA.md`).
+existing real-data suite already produced (`docs/results/real-data.md`).
 
 The criterion is agreement, not superiority, and that is deliberate. The suite's own meta-lesson is
 that a general causal model does not reliably beat a targeted estimator on a single estimand. A

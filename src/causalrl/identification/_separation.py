@@ -2,7 +2,7 @@
 
 Bidirected ``A<->B`` projects to ``A<-L->B`` and each selection variable ``v`` gains a node
 ``S->v``, reducing ADMG m-separation (with selection) to DAG d-separation over the observed and
-selection nodes. Lifted out of :mod:`causalrl.identification.transport` so
+selection nodes. Lifted out of :mod:`causalrl.transport.formula` so
 :mod:`causalrl.identification.id_algorithm` can use it without a circular import.
 """
 
@@ -12,7 +12,7 @@ from collections.abc import Iterable
 
 import networkx as nx
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 SEL = "__S__::"  # selection-node prefix
 LAT = "__L__::"  # latent (bidirected) prefix

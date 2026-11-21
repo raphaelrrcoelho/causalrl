@@ -23,7 +23,7 @@ from collections.abc import Sequence
 import numpy as np
 from numpy.typing import NDArray
 
-from causalrl.identification.bounds import Interval
+from causalrl.bounds.partial import Interval
 
 __all__ = ["StreamingMoments", "WeightedStreamingRatio"]
 

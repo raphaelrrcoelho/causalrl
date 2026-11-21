@@ -90,7 +90,7 @@ Same class, other regimes: `graph=None` with `variables`/`tiers` discovers the s
 `transport=("W",)` carries the policy across a covariate shift; `continuous_confounder=True` fits a
 function approximator over a continuous confounder; `horizon=…` plans a confounded sequential regime
 (the medicine DTR). The wins are confined to the confounded / offline / transfer regime by design —
-see the [causal-MBRL results note](docs/causal_mbrl_agent/RESULTS.md).
+see the [causal-MBRL results note](docs/results/causal-mbrl.md).
 
 ## What it does
 
@@ -136,7 +136,7 @@ themselves rather than hiding it:
 Both examples then **abstain**: `certify_policy` refuses Twins at Γ≈1.07 and LaLonde at Γ≈1.10, and
 on LaLonde the randomized experiment vindicates the refusal. That is the recorded finding, and it
 is the positioning — **the defensible edge is the decision and certificate layer, not the number.**
-Full write-up: [real-data results](docs/causal_mbrl_agent/REAL_DATA.md).
+Full write-up: [real-data results](docs/results/real-data.md).
 
 ## How it compares
 

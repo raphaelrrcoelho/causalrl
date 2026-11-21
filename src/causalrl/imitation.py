@@ -22,8 +22,8 @@ import numpy as np
 
 from causalrl.agents.base import Agent
 from causalrl.exceptions import CausalGraphError
-from causalrl.identification.transport import is_backdoor_admissible
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.transport.formula import is_backdoor_admissible
 
 __all__ = ["BehavioralCloning", "CausalImitator", "imitation_backdoor_set", "is_imitable"]
 

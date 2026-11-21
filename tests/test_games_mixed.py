@@ -13,7 +13,7 @@ from causalrl.games import (
     mixed_nash_equilibria,
     utility_node,
 )
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def test_matching_pennies_unique_uniform_mix() -> None:

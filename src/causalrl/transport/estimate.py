@@ -1,8 +1,8 @@
 """Estimation layer for transportability (plan §7.5).
 
-The shipped :func:`~causalrl.identification.transport.transport_formula` decides *whether* an effect
+The shipped :func:`~causalrl.transport.formula.transport_formula` decides *whether* an effect
 ``P*(outcome | do(treatment))`` transports across a selection diagram (source vs target mechanisms)
-and returns the closed form; :func:`~causalrl.identification.transport.transported_effect` estimates
+and returns the closed form; :func:`~causalrl.transport.formula.transported_effect` estimates
 it from two :class:`StructuralCausalModel` objects. This module adds the **data-plane** estimator:
 given source and target *observational data* (numpy, discrete adjustment covariates), it estimates
 the transported mean and returns a unified :class:`Certificate`:
@@ -36,8 +36,8 @@ from causalrl.certify.certificate import (
 from causalrl.exceptions import NotIdentifiableError
 from causalrl.graphs import graph_hash
 from causalrl.identification.criteria import backdoor_adjustment_set
-from causalrl.identification.transport import SelectionDiagram, transport_formula
 from causalrl.ope.sequential import OutcomeFactory, sequential_ice_values
+from causalrl.transport.formula import SelectionDiagram, transport_formula
 
 __all__ = [
     "certify_transported_effect",
@@ -132,7 +132,7 @@ def certify_transported_effect(
 ) -> Certificate:
     """Certify the transported mean ``E*[outcome | do(treatment=treated_value)]`` from data.
 
-    Uses the shipped :func:`~causalrl.identification.transport.transport_formula` to decide
+    Uses the shipped :func:`~causalrl.transport.formula.transport_formula` to decide
     transportability, then estimates the closed form from ``source_data`` / ``target_data`` (numpy,
     discrete adjustment covariates). Returns a ``kind=IDENTIFIED`` certificate with the point value
     and the transport witness, or a hedged certificate when the effect is not transportable (I3).

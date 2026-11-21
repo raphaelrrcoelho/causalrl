@@ -24,7 +24,7 @@ from itertools import combinations, product
 import numpy as np
 
 from causalrl.exceptions import CausalGraphError
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 __all__ = [
     "CausalGame",

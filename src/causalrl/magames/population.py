@@ -19,7 +19,7 @@ from itertools import product
 
 from causalrl.certify.certificate import Kind
 from causalrl.games import CausalGame, decision_node, utility_node
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 __all__ = [
     "AgentType",

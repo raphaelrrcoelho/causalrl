@@ -10,7 +10,7 @@ model-based-RL *world model*: hand it to
 (``tests/test_learned_scm_as_env.py``, ``examples/learned_scm_policy.py``). Planning *inside* a
 fitted model with :class:`~causalrl.agents.causal_mbrl.CausalMBRLAgent` is not wired -- that agent
 builds its value table from columnar data and takes no SCM (sub-project 4 of
-``docs/learned_scm/DESIGN.md``).
+``docs/dev/learned_scm/DESIGN.md``).
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from torch.distributions import Distribution
 
 from causalrl.discovery import CPDAG
 from causalrl.exceptions import CausalGraphError, NotIdentifiableError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.fitters import (
     ANMFit,
     MechanismFitter,
@@ -31,7 +32,6 @@ from causalrl.scm.fitters import (
     TabularCPT,
     evaluate_holdout,
 )
-from causalrl.scm.graph import CausalGraph
 from causalrl.scm.mechanisms import Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 

@@ -14,8 +14,8 @@ from typing import NamedTuple, cast
 import numpy as np
 import torch
 
+from causalrl.bounds.partial import Interval
 from causalrl.exceptions import NotIdentifiableError, RealizabilityError
-from causalrl.identification.bounds import Interval
 from causalrl.scm.scm import StructuralCausalModel, Value
 
 Tensor = torch.Tensor
@@ -27,7 +27,7 @@ __all__ = ["CounterfactualBound", "counterfactual_interval"]
 class CounterfactualBound(NamedTuple):
     """Bounds on a counterfactual expectation, with whether they are tight.
 
-    A separate type from :class:`~causalrl.identification.bounds.Interval`, whose documented
+    A separate type from :class:`~causalrl.bounds.partial.Interval`, whose documented
     tuple-unpacking contract (``lo, hi = interval``) a third field would break. ``tight`` is
     ``False`` only for bounds this library knows it cannot close; phase-1
     ``counterfactual_interval`` refuses such queries rather than returning a loose answer, so it

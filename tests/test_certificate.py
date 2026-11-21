@@ -4,6 +4,7 @@ import dataclasses
 import datetime as dt
 import json
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify import (
     Assumption,
     Certificate,
@@ -13,7 +14,6 @@ from causalrl.certify import (
     Provenance,
     Witness,
 )
-from causalrl.identification.bounds import Interval
 
 
 def _prov() -> Provenance:

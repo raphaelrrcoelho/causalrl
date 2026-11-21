@@ -12,10 +12,10 @@ from __future__ import annotations
 import torch
 from torch.distributions import Bernoulli, Distribution, Uniform
 
-from causalrl.identification.transport import SelectionDiagram
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
+from causalrl.transport.formula import SelectionDiagram
 
 _EDGES = [("Z", "X"), ("Z", "Y"), ("X", "Y")]
 

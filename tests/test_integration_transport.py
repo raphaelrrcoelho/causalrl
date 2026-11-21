@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from causalrl.envs.suite.transport import make_transport_domains
 from causalrl.identification.counterfactual import counterfactual_expectation
-from causalrl.identification.transport import transport_formula, transported_effect
+from causalrl.transport.formula import transport_formula, transported_effect
 
 
 def test_transported_effect_recovers_target_not_naive_source() -> None:
