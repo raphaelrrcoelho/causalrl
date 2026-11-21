@@ -8,6 +8,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`causalrl.dynamics`** — the causal graph of a factored MDP's one-step dynamics, and what it
+  tells a policy. `FactoredTransitions` (named state/action coordinates; discrete or continuous
+  actions) and `collect_transitions(env, n)` for any Gymnasium env with a vector observation.
+  `learn_dynamics_graph` recovers `(s_t, a_t) -> (s_{t+1}, r_t)` with one conditional-independence
+  test per candidate edge, conditioning on every other input (no search: without instantaneous
+  effects that is what identifies the parents). Three numpy-only tests — `"linear"`, `"quadratic"`
+  (default; both models expanded to second order so a curved mechanism does not leak into a false
+  edge) and `"gcm"` (Shah & Peters' generalised covariance measure on multi-scale random Fourier
+  features) — Bonferroni-corrected by default, with `known` / `forbidden` background knowledge and
+  every edge's p-value on the result. `partition_state` sorts coordinates into controllable ×
+  reward-relevant classes; the reward-relevant closure is the action-sufficient state (a
+  model-irrelevance abstraction: same optimal policy, same `Q*`), and `CausalStateAbstraction`
+  wraps a Gymnasium env down to it so any RL library trains on the reduced observation.
+  `fit_dynamics_model` fits an additive-noise mechanism per output on the graph (ridge, or random
+  Fourier features) with abduction, counterfactuals, bootstrap-noise rollouts and a cross-fitted
+  held-out `R^2` per mechanism.
+- **`causalrl.augment`** — counterfactual data augmentation for off-policy learners.
+  `coda_augment` (CoDA, Pitis et al. 2020) recombines causally independent sub-processes of two
+  logged transitions, fitting nothing; the reward travels with its own component unless a
+  `reward_fn` relabels it. `counterfactual_actions` (Lu et al. 2020) replays each logged step under
+  the actions not taken with its own abducted noise; outputs the action does not reach are replayed
+  exactly, and the call raises `LowFidelityError` when a mechanism it must imagine through has a
+  held-out `R^2` below `min_r2`. `add_to_replay_buffer` (Stable-Baselines3-style, duck-typed) and
+  `to_arrays` hand the result to an existing training loop. d3rlpy is deliberately not a target:
+  its episode-structured dataset would turn independent transitions into spurious self-transitions.
+- **`DistractorReachEnv`** — a factored-state control task with one coordinate of every causal
+  kind (controllable/relevant, wind, a controllable-but-irrelevant lamp, a `shadow` correlate of the
+  reward that is a child of position, noise) and its `true_graph()`; `clip=True` makes the position
+  mechanism one a low-order regression misfits.
+- **Task guide 8** (`examples/guides/08_learn_the_dynamics_and_augment.py`): from 300 logged steps,
+  learn the graph, reduce the state, augment with counterfactual actions, and train fitted
+  Q-iteration four ways. The negative is recorded: augmentation through a graph missing the true
+  `a -> x'` edge passes the fidelity gate and yields the worst policy of the four.
 - **`EmpiricalGame` + `PayoffError`** (`causalrl.magames`, exported top-level) — the finite game
   whose payoff table was *measured* rather than given, and the error that comes with it.
   `EmpiricalGame.from_samples(strategies, samples)` averages a complete round-robin over a strategy

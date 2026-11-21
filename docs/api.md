@@ -337,6 +337,44 @@ one-call front door over the layers below.
 
 ::: causalrl.agents.fitted.FittedQIteration
 
+## Causal Dynamics & State Abstraction
+
+::: causalrl.dynamics.transitions.FactoredTransitions
+
+::: causalrl.dynamics.transitions.collect_transitions
+
+::: causalrl.dynamics.graph.DynamicsGraph
+
+::: causalrl.dynamics.graph.EdgeTest
+
+::: causalrl.dynamics.graph.learn_dynamics_graph
+
+::: causalrl.dynamics.abstraction.StatePartition
+
+::: causalrl.dynamics.abstraction.partition_state
+
+::: causalrl.dynamics.abstraction.CausalStateAbstraction
+
+::: causalrl.dynamics.model.AdditiveNoiseDynamics
+
+::: causalrl.dynamics.model.fit_dynamics_model
+
+::: causalrl.envs.suite.factored.DistractorReachEnv
+
+## Counterfactual Data Augmentation
+
+::: causalrl.augment.coda.coda_augment
+
+::: causalrl.augment.coda.independent_components
+
+::: causalrl.augment.counterfactual.counterfactual_actions
+
+::: causalrl.augment.counterfactual.LowFidelityError
+
+::: causalrl.augment.buffers.add_to_replay_buffer
+
+::: causalrl.augment.buffers.to_arrays
+
 ## Function-Valued Causal Bounds
 
 ::: causalrl.bounds.functional.FunctionalManskiBounds

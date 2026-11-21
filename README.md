@@ -100,6 +100,8 @@ see the [causal-MBRL results note](docs/results/causal-mbrl.md).
 | Confounded offline agent | One front-door → back-door / discovery / transport / function-approx / sequential | `CausalMBRLAgent` |
 | Learned world model | Fit an SCM from logs, then act in it as a Gymnasium env | `fit_scm`, `orient`, `counterfactual_interval` |
 | Learn the model while acting | Refit the I-MEC from the agent's own experiments; Thompson-sample over structure | `OnlineCausalMBRL` |
+| Causal dynamics | Learn the factored-MDP graph; reduce the state to what reaches reward | `learn_dynamics_graph`, `partition_state`, `CausalStateAbstraction` |
+| Counterfactual augmentation | CoDA swaps and abduction-based counterfactual actions, into any replay buffer | `coda_augment`, `counterfactual_actions`, `add_to_replay_buffer` |
 | 1 — Offline→online | Learn from confounded logs via causal bounds | `UCDTR`, `DOVI`, `DeepDeconfoundedQ` |
 | 2 — Where to intervene | POMIS / MIS, incl. non-manipulable variables | `pomis`, `minimal_intervention_sets` |
 | 3 — Counterfactual policy | Act on `E[Y_do(a) \| intent]` | `CounterfactualOptimalPolicy` |
@@ -114,8 +116,9 @@ see the [causal-MBRL results note](docs/results/causal-mbrl.md).
 A runnable example for every row is in the
 [**Tour by Task**](https://raphaelrrcoelho.github.io/causalrl/tour/); end-to-end notebooks are in
 [`examples/`](examples) and the [Tutorials](https://raphaelrrcoelho.github.io/causalrl/tutorials/).
-Six [task guides](https://raphaelrrcoelho.github.io/causalrl/guides/) — five that certify a policy
-and one that trains an agent online — are scripts in [`examples/guides/`](examples/guides) executed
+Eight [task guides](https://raphaelrrcoelho.github.io/causalrl/guides/) — five that certify a policy,
+one that trains an agent online, one that decides a continuous action on a budget, and one that
+learns the dynamics graph and feeds it into training — are scripts in [`examples/guides/`](examples/guides) executed
 end to end in CI.
 
 ## What the numbers say — a deliberate negative
