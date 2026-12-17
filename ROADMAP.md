@@ -27,7 +27,19 @@ policy trained elsewhere; little of it plugs *into* the training loop of an exis
   coordinates; fit an additive-noise dynamics model on the learned graph.
 - **`causalrl.augment`** -- counterfactual data augmentation for any off-policy learner: CoDA-style
   swaps of independent sub-processes and SCM-abduction counterfactuals for unlogged actions, with
-  adapters into d3rlpy datasets and Stable-Baselines3 replay buffers.
+  an adapter into Stable-Baselines3 replay buffers (d3rlpy's episode-structured dataset is
+  deliberately not a target).
+- **Sibling interfaces agree.** One identifiability predicate (`is_identifiable`, names or sets,
+  with or without experiments); transport functions take a `SelectionDiagram`; every batch agent's
+  `fit` returns `self`; the tabular agents share one Beta posterior, one UCB1 table and one greedy
+  tie-break; every confounded environment reports `info["confounders"]` and is registered with
+  Gymnasium.
+- **One transition type.** `FactoredTransitions` (`causalrl.data`) converts losslessly to and from
+  `ConfoundedTrajectoryDataset`, `TrajectoryLog` and lists of `FeatureTransition`, records
+  truncation apart from termination, and numbers episodes; every rollout runs one step loop.
+- **Array-native agents, first half.** `Agent[ObsT, ActT]` is generic (a bare `Agent` is still
+  `Agent[dict[str, Any], int]`), and `VectorEncoder` runs the fitted backups on vector
+  observations.
 
 ## Next
 
@@ -36,10 +48,8 @@ policy trained elsewhere; little of it plugs *into* the training loop of an exis
 - **Deconfounding world model** (Lu, Schölkopf & Hernández-Lobato 2018). A sequential latent-variable
   model with a latent confounder of observation, action and reward, and `do(a)` rollouts that
   integrate it out; torch, behind the `[torch]` extra.
-- **Array-native agent interface.** `Agent.act(observation: dict) -> int` assumes a discrete action
-  and a dict observation; Gymnasium-native agents need vector observations and `Box` actions.
-- **One transition type.** `ConfoundedTrajectoryDataset` (tabular), `TrajectoryLog` (columnar) and
-  `FactoredTransitions` (vector) should convert losslessly into each other.
+- **`Box` actions.** `Agent` is generic in its action type, but every shipped agent still picks a
+  discrete action; a continuous-action agent family is a separate line of work, not a type change.
 
 ## Later
 
@@ -49,7 +59,9 @@ policy trained elsewhere; little of it plugs *into* the training loop of an exis
 
 ## 4.0
 
-Remove the 3.1 deprecated module aliases (`causalrl.identification.{bounds,transport,transport_regret}`,
-`causalrl.scm.graph`).
+Remove everything 3.1 deprecated: the moved-module aliases listed in
+[the 3.1 migration note](docs/migration-3.1.md), the names split out of `id_algorithm`, `imitation`
+and `agents.mbrl`, the `causalrl.scale` package, `is_identifiable_effect` /
+`is_gid_identifiable`, `TransitionBatch`, `PayoffError`, and the `run_m*` top-level names.
 
 Contributions are welcome -- see [CONTRIBUTING.md](CONTRIBUTING.md) and the `good first issue` label.

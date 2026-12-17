@@ -15,6 +15,11 @@ uv run --extra dev pyright src
 uv run --extra docs mkdocs build --strict
 ```
 
+The full suite takes several minutes because a dozen tests train torch models. For a quick local
+loop, skip them with `uv run --extra dev pytest -m "not slow" --no-cov`; CI always runs everything.
+After adding, removing or moving a top-level export in `src/causalrl/__init__.py`, regenerate the
+type-checking import block with `python tools/sync_exports.py`.
+
 ## Expectations
 
 - Add tests before changing behavior.

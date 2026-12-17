@@ -12,4 +12,4 @@ for *what* it does, read the user documentation one directory up.
 | `learned_scm/` | Design, plan and progress of `fit_scm` (learning the SCM from logs) |
 | `online_causal_mbrl/` | Design and plan of `OnlineCausalMBRL` (learning the SCM while acting) |
 | `rl_recentering/` | The 3.0 plan that recentred the library on reinforcement learning |
-| `equilibrium_counterfactuals/` | Proposal, theory, adversarial review and paper for the `magames` work |
+| `equilibrium_counterfactuals/` | Proposal, theory and adversarial review for the `magames` work (the paper and its frozen code artifact are kept outside the repo) |

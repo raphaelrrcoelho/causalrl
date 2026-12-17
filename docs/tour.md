@@ -237,7 +237,7 @@ and, if so, which observed set to condition on; `CausalImitator` clones `P(A | Z
 reproduces the expert's reward.
 
 ```python
-from causalrl.imitation import CausalImitator, is_imitable
+from causalrl import CausalImitator, is_imitable
 from causalrl.envs.suite.imitation import (
     ImitationEnv, generate_demonstrations, make_imitation_diagram,
 )
@@ -303,7 +303,7 @@ per agent) and solve for equilibria. `pure_nash_equilibria` enumerates the pure-
 equilibria; on the canonical games it recovers the textbook answers.
 
 ```python
-from causalrl.games import pure_nash_equilibria
+from causalrl.magames.game import pure_nash_equilibria
 from causalrl.envs.suite.games import matching_pennies, prisoners_dilemma
 
 print(pure_nash_equilibria(prisoners_dilemma()))   # [{'row': 1, 'col': 1}] — mutual defection

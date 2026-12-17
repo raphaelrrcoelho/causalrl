@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **`causalrl.dynamics`** — the causal graph of a factored MDP's one-step dynamics, and what it
-  tells a policy. `FactoredTransitions` (named state/action coordinates; discrete or continuous
-  actions) and `collect_transitions(env, n)` for any Gymnasium env with a vector observation.
+  tells a policy. It reads `FactoredTransitions` (see below), collected from any Gymnasium env
+  with a vector observation by `collect_transitions(env, n)`.
   `learn_dynamics_graph` recovers `(s_t, a_t) -> (s_{t+1}, r_t)` with one conditional-independence
   test per candidate edge, conditioning on every other input (no search: without instantaneous
   effects that is what identifies the parents). Three numpy-only tests — `"linear"`, `"quadratic"`
@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   learn the graph, reduce the state, augment with counterfactual actions, and train fitted
   Q-iteration four ways. The negative is recorded: augmentation through a graph missing the true
   `a -> x'` edge passes the fidelity gate and yields the worst policy of the four.
-- **`EmpiricalGame` + `PayoffError`** (`causalrl.magames`, exported top-level) — the finite game
+- **`EmpiricalGame` + `PayoffUncertainty`** (`causalrl.magames`, exported top-level) — the finite game
   whose payoff table was *measured* rather than given, and the error that comes with it.
   `EmpiricalGame.from_samples(strategies, samples)` averages a complete round-robin over a strategy
   pool (the standard empirical-game-theoretic construction), keeping each cell's standard error and
@@ -67,6 +67,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`examples/empirical_game_pool.py`** — the measured case end to end: a thin round-robin abstains
   where a thick one certifies, and a truncated action grid is caught by its own boundary mass.
 
+- **`FactoredTransitions` is the one columnar transition type** (`causalrl.data`). Named
+  state/action coordinates, discrete or continuous actions, and now a `truncated` column kept
+  apart from `dones` (a time limit is not an absorbing state: `not_done` is `0` only at a
+  terminal row) and `episode_ids`, derived from the two flags when not given; `concat` numbers the
+  second log's episodes after the first's. Lossless conversions to and from the tabular
+  `ConfoundedTrajectoryDataset` (`from_dataset` / `to_dataset`), lists of `FeatureTransition`
+  (`from_feature_transitions` / `to_feature_transitions`) and the long-format `TrajectoryLog`
+  (`TrajectoryLog.from_transitions` / `.to_transitions`). `unpack_transitions` returns one, so the
+  fitted backups read it too.
+- **`causalrl.data.rollout.iter_steps`** -- the one reset/act/step loop. `generate_logs`,
+  `collect_transitions` and `run_episodes` all drive it, so they agree on seeding (one seed at the
+  first reset fixes the run) and on what ends an episode (`terminated` or `truncated`).
+- **`is_identifiable(graph, treatment, outcome, *, experiments=None)`** -- one identifiability
+  predicate for the ID and gID algorithms, taking a single name or a collection on either side.
+- **`Agent[ObsT, ActT]`** is generic, with defaults (`dict[str, Any]`, `int`), so a bare `Agent`
+  annotation and every existing subclass mean what they did; an agent over vector observations
+  declares `Agent[NDArray[np.float64], int]`. **`VectorEncoder`** passes a vector observation (or
+  one entry of a dict) through as features, so `FittedQIteration` and `BoundedFittedQIteration`
+  run on array observations. Tabular agents read the state through one helper, which accepts a
+  bare integer observation as well as `{"state": ...}`. `Box` actions remain out of scope.
+- **Every confounded environment reports `info["confounders"]`** on reset and on every step (the
+  older per-env keys stay). Eight more Gymnasium IDs: `ConfoundedContextualBandit-v0`,
+  `CounterfactualBandit-v0`, `MABUC-v0`, `ConfoundedGridworld-v0`, `DTR-v0`,
+  `SequentialDTR-v0`, `SequentialMABUC-v0`, `DistractorReach-v0`.
+- **Transport functions accept a `SelectionDiagram`** (`causalrl.transport.diagram`) in place of a
+  graph plus `selection=`; passing both is a `TypeError`.
+- **Lazy subpackage namespaces.** `causalrl.agents`, `.data`, `.envs`, `.eval`,
+  `.identification` and `.interop` re-export exactly their public names, generated from the
+  top-level table by `tools/sync_exports.py`, and import nothing until a name is used.
+- **`docs/migration-3.1.md`** -- every moved, split and renamed path, and the behaviour changes
+  below.
+
 ### Changed
 - **One home per concept.** The packages that used to re-export code living elsewhere now hold it:
   `causalrl.transport` owns the transportability decision (`transport/formula.py`, was
@@ -85,6 +117,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   user-facing write-ups are now `docs/results/causal-mbrl.md` and `docs/results/real-data.md`, in the
   site navigation under *Results*.
 - `ROADMAP.md` rewritten for 3.x.
+- **More modules found their home** (old paths are deprecated aliases; the full table is in
+  `docs/migration-3.1.md`): counterfactual and decision bounds to `causalrl.bounds`; games and
+  no-regret learners to `causalrl.magames`; the OPE primitives to `causalrl.ope.bounds`;
+  `ope.sequential` / `ope.sequential_test` to `ope.longitudinal` / `ope.confidence_sequence`;
+  streaming to `causalrl.data`; protocols and the columnar simulator to `causalrl.envs`; d3rlpy to
+  `causalrl.interop.d3rlpy`; the CGFA modules into `causalrl.agents.cgfa`.
+- **Large modules split by responsibility.** `id_algorithm` keeps identification (the estimand
+  type, discrete estimators and transport went to `identification.estimand`,
+  `estimate.discrete` and `transport.identify` / `.estimate`); `imitation` split into the
+  criterion (`identification.imitation`) and the agents (`agents.imitation`); `agents.mbrl` into
+  `agents.backdoor` and `agents.certified`; the SCM fitters into the `scm.fitters` package;
+  `CPDAG.members()` carries Markov-equivalence enumeration; the tabular MDP solvers into
+  `envs.tabular`.
+- **Sibling agents share their parts.** One Beta posterior, one UCB1 table and one greedy
+  tie-break (lowest index; `NaN` raises) across the tabular agents; one feature-space base for the
+  two fitted-Q agents; every batch agent's `fit` returns `self`.
+- **The Beta–Bernoulli agents reject rewards outside `[0, 1]`** instead of corrupting the
+  posterior; fractional rewards in the interval are accepted.
+- **Numpy environments draw from Gymnasium's `self.np_random`**, so `reset(seed=...)` behaves as
+  Gymnasium documents. The draws are identical to the previous `default_rng(seed)` streams.
+- **Torch code seeds a private CPU generator** instead of `torch.manual_seed`, so a seed given to
+  the library no longer resets the caller's global torch state (and no CUDA device is touched).
+- **`ConfoundedMDP` is a plain `gymnasium.Env`**, no longer a `CausalEnv` it never honoured; its
+  `scm` is `None` unless attached.
+- **Exceptions live in `causalrl.exceptions`**; shared statistics helpers in one private module;
+  every routine that returns a certificate has its certified form beside its kernel.
+- `typing-extensions` is a dependency on Python < 3.13 (TypeVar defaults for the generic `Agent`).
+- The dev dependency group is gone (the extras cover it), the internal `_backend` package is
+  removed, and the paper sources under `docs/dev/` are no longer tracked.
 
 ### Deprecated
 - `causalrl.identification.transport`, `causalrl.identification.transport_regret`,
@@ -96,6 +157,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `causalrl.identification.bounds` -> `causalrl.bounds.partial`; `causalrl.scm.graph` ->
   `causalrl.graphs.causal_graph` -- or import the name from `causalrl`, `causalrl.transport`,
   `causalrl.bounds` or `causalrl.graphs`.
+- Every other module listed in `docs/migration-3.1.md` is likewise a warning alias until 4.0,
+  and the names split out of `identification.id_algorithm`, `causalrl.imitation` and
+  `causalrl.agents.mbrl` warn when imported from their old module. The `causalrl.scale` package
+  warns on import.
+- `is_identifiable_effect` and `is_gid_identifiable` warn and delegate to `is_identifiable`.
+- `PayoffError` is `PayoffUncertainty` (a bound on estimation error, not an exception).
+- `causalrl.state.TransitionBatch`: `unpack_transitions` returns `FactoredTransitions`.
+- `causalrl.run_m0_kill_gate` and the other `run_m*` names: import them from
+  `causalrl.eval.mbrl_probe`.
 
 ## [3.0.0] - 2026-08-07
 

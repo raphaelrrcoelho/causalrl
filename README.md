@@ -155,7 +155,7 @@ Full write-up: [real-data results](docs/results/real-data.md).
 On the RL side it is a layer, not a competitor:
 
 - **`d3rlpy` (and offline-RL libraries generally) train the policy**; `causalrl` does not
-  reimplement any of that, and pairs with them instead. `src/causalrl/scale/d3rlpy.py` is the
+  reimplement any of that, and pairs with them instead. `src/causalrl/interop/d3rlpy.py` is the
   bridge in both directions — `to_mdp_dataset` hands a `ConfoundedTrajectoryDataset` to a d3rlpy
   algorithm, `policy_actions` reads the trained policy's greedy actions back, and `certify_fqe`
   wraps a fitted-Q evaluation as a certificate. `pip install causalrl[scale]`; see the

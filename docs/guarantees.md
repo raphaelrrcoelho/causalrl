@@ -88,13 +88,13 @@ stated scope; conservative helpers return `None` or raise outside that scope rat
 - **General identification (ID algorithm).** `identify_effect` runs the sound and complete
   Shpitser-Pearl ID algorithm: it returns a do-free `Estimand` for `P(y | do(x))` in any ADMG or
   raises `NotIdentifiableError` with the witnessing hedge; `estimate_effect` evaluates the estimand
-  on data and `is_identifiable_effect` gives the decision. Validated by simulation on the back-door
+  on data and `is_identifiable` gives the decision. Validated by simulation on the back-door
   and front-door graphs (the estimand matches the true `do()` distribution) and on the bow-arc and
   instrumental-variable graphs (correctly non-identifiable). `requires_experiment` answers Task 2's
   "when to intervene": an experiment is needed exactly when the effect is not observationally
   identifiable. Scope: a single observational distribution over discrete variables.
 - **General identification from surrogate experiments (gID).** `identify_effect_with_experiments` /
-  `is_gid_identifiable` extend the ID recursion: where observation hits a hedge, the needed c-factor
+  `is_identifiable(..., experiments=...)` extend the ID recursion: where observation hits a hedge, the needed c-factor
   is obtained from an available experiment (Tian's `Identify` subroutine), and
   `estimate_effect_with_experiments` evaluates the result on observational plus (randomized)
   experimental data. With no experiments it coincides exactly with ID; validated by simulation on a
