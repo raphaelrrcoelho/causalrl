@@ -14,15 +14,15 @@ import pytest
 
 from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import Kind
-from causalrl.games import CausalGame
 from causalrl.magames import (
     CCEPolytope,
-    PayoffError,
+    PayoffUncertainty,
     cce_bounds,
     cce_polytope,
     cce_regret,
     certify_cce_do,
 )
+from causalrl.magames.game import CausalGame
 from causalrl.magames.population import AgentType, Population
 
 _DOMINANT = {(0, 0): 3.0, (0, 1): 0.0, (1, 0): 5.0, (1, 1): 1.0}  # action 1 strictly dominant
@@ -286,7 +286,7 @@ def test_payoff_error_widens_the_interval_to_cover_the_game_the_table_estimates(
             _own_payoff(measured_one),
             no_regret=False,
             epsilon=epsilon,
-            payoff_error=PayoffError(utility=delta, functional=delta),
+            payoff_error=PayoffUncertainty(utility=delta, functional=delta),
         )
         true_interval = cce_bounds(
             _table_game(true_one, true_two, size), _own_payoff(true_one), epsilon=epsilon
@@ -309,7 +309,10 @@ def test_measured_payoffs_cannot_buy_an_identification_claim() -> None:
     game = _zero_sum_game()  # every CCE achieves the value: width is exactly zero
     exact = certify_cce_do(game, _welfare(game), epsilon=0.0)
     estimated = certify_cce_do(
-        game, _welfare(game), epsilon=0.0, payoff_error=PayoffError(utility=0.05, functional=0.1)
+        game,
+        _welfare(game),
+        epsilon=0.0,
+        payoff_error=PayoffUncertainty(utility=0.05, functional=0.1),
     )
 
     assert exact.kind is Kind.IDENTIFIED
@@ -321,7 +324,7 @@ def test_measured_payoffs_cannot_buy_an_identification_claim() -> None:
 def test_an_exact_payoff_error_licenses_exactly_what_no_payoff_error_does() -> None:
     """Zero error is not the same object as no claim about error, but it must certify the same."""
     game = _zero_sum_game()
-    stated = certify_cce_do(game, _welfare(game), epsilon=0.0, payoff_error=PayoffError(0.0))
+    stated = certify_cce_do(game, _welfare(game), epsilon=0.0, payoff_error=PayoffUncertainty(0.0))
     silent = certify_cce_do(game, _welfare(game), epsilon=0.0)
 
     assert stated.kind is silent.kind is Kind.IDENTIFIED
@@ -347,7 +350,7 @@ def test_the_reported_level_travels_with_the_widened_interval() -> None:
         game,
         _welfare(game),
         epsilon=0.1,
-        payoff_error=PayoffError(utility=0.05, functional=0.1, alpha=0.05),
+        payoff_error=PayoffUncertainty(utility=0.05, functional=0.1, alpha=0.05),
     )
 
     assert certificate.alpha == 0.05
@@ -361,7 +364,10 @@ def test_enough_payoff_error_makes_the_certificate_abstain() -> None:
     """Measurement noise big enough to swamp the functional's range certifies nothing at all."""
     game = _symmetric_game(_ANTI)
     certificate = certify_cce_do(
-        game, _welfare(game), epsilon=0.05, payoff_error=PayoffError(utility=5.0, functional=5.0)
+        game,
+        _welfare(game),
+        epsilon=0.05,
+        payoff_error=PayoffUncertainty(utility=5.0, functional=5.0),
     )
 
     assert certificate.kind is Kind.EMPIRICAL
@@ -370,6 +376,6 @@ def test_enough_payoff_error_makes_the_certificate_abstain() -> None:
 
 def test_payoff_error_rejects_impossible_bounds() -> None:
     with pytest.raises(ValueError, match="nonnegative"):
-        PayoffError(utility=-0.1)
+        PayoffUncertainty(utility=-0.1)
     with pytest.raises(ValueError, match="alpha"):
-        PayoffError(utility=0.1, alpha=1.5)
+        PayoffUncertainty(utility=0.1, alpha=1.5)

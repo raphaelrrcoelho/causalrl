@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from causalrl.agents.factored_advantage import (
+from causalrl.agents.cgfa.advantage import (
     FactoredAdvantageConfig,
     blend_advantages,
     factor_gae,
@@ -414,7 +414,7 @@ def test_blend_raises_on_weights_shape_mismatch() -> None:
 
 
 def test_factored_advantage_module_imports_without_torch() -> None:
-    """causalrl.agents.factored_advantage is framework-agnostic — no torch, at any depth."""
+    """causalrl.agents.cgfa.advantage is framework-agnostic — no torch, at any depth."""
     import subprocess
     import sys
 
@@ -431,7 +431,7 @@ def import_without_torch(name, globals=None, locals=None, fromlist=(), level=0):
 builtins.__import__ = import_without_torch
 
 import numpy as np
-from causalrl.agents.factored_advantage import (
+from causalrl.agents.cgfa.advantage import (
     blend_advantages,
     factor_gae,
     factor_rewards,

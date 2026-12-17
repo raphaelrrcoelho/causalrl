@@ -14,8 +14,7 @@ import pytest
 from causalrl.certify.adapters import as_certificate
 from causalrl.certify.certificate import Certificate, Kind
 from causalrl.data.dataset import ConfoundedTrajectoryDataset, Transition
-from causalrl.scale import certify_policy
-from causalrl.scale.d3rlpy import (
+from causalrl.interop.d3rlpy import (
     certify_fqe,
     mdp_dataset_to_confounded_dataset,
     mdp_dataset_to_trajectory_log,
@@ -23,6 +22,7 @@ from causalrl.scale.d3rlpy import (
     to_mdp_dataset,
     trajectory_log_to_mdp_dataset,
 )
+from causalrl.ope.certify import certify_policy
 
 
 class _FakeMDPDataset:

@@ -5,14 +5,14 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from causalrl.agents.baselines import NaiveOffline
-from causalrl.agents.mbrl import (
+from causalrl.agents.backdoor import (
     BackdoorAdjustedAgent,
-    CertifiedPolicyAgent,
     DiscoveryBackdoorAgent,
     FunctionApproxBackdoorAgent,
     TransportBackdoorAgent,
 )
+from causalrl.agents.baselines import NaiveOffline
+from causalrl.agents.certified import CertifiedPolicyAgent
 from causalrl.data.dataset import ConfoundedTrajectoryDataset, Transition
 from causalrl.envs.suite.continuous_confounded import ContinuousConfoundedBandit
 from causalrl.envs.suite.simpson_bandit import SimpsonBandit

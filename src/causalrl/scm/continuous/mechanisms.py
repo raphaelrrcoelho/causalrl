@@ -1,4 +1,4 @@
-"""Continuous / neural structural mechanisms (plan §7.1); torch, behind the ``[torch]`` extra.
+"""Continuous / neural structural mechanisms; torch, behind the ``[torch]`` extra.
 
 Additive-noise MLP mechanisms, invertible location-scale mechanisms, and conditional
 normalizing-flow mechanisms, all conforming to the shipped

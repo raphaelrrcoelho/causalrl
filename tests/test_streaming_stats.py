@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from causalrl.backends.streaming import StreamingMoments, WeightedStreamingRatio
+from causalrl.data.streaming import StreamingMoments, WeightedStreamingRatio
 
 
 def test_streaming_moments_match_one_shot() -> None:

@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Literal
 import torch
 from torch.distributions import Distribution
 
+from causalrl._torch import private_cpu_rng
 from causalrl.exceptions import CausalGraphError, NotIdentifiableError, RealizabilityError
 from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
@@ -119,13 +120,8 @@ class StructuralCausalModel:
 
     def _sample_exogenous(self, n: int, seed: int | None) -> dict[str, Tensor]:
         """Sample using a private CPU RNG stream without mutating process-global Torch state."""
-        generator = torch.Generator()  # type: ignore[reportPrivateImportUsage]
-        if seed is None:
-            generator.set_state(self._generator.get_state())
-        else:
-            generator.manual_seed(seed)
-        with torch.random.fork_rng():  # type: ignore[reportUnknownMemberType]
-            torch.random.set_rng_state(generator.get_state())  # type: ignore[reportUnknownMemberType]
+        state = self._generator.get_state() if seed is None else None
+        with private_cpu_rng(seed, state=state):
             out = {
                 name: dist.sample((n,)).reshape(n).float() for name, dist in self.exogenous.items()
             }

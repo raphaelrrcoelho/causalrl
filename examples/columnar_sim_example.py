@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-from causalrl.interop.columnar_sim import check_conformance, simulator_from_callables
+from causalrl.envs.columnar import check_conformance, simulator_from_callables
 from causalrl.ope.ipw import stream_policy_value
 
 

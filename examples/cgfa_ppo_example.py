@@ -13,12 +13,12 @@ policy update rides a gated mixture of the scalar and the factor-aligned advanta
 
 What this example wires together
 --------------------------------
-1. :class:`~causalrl.agents.cgfa_critic.FactoredCritic` — ``K`` value heads on a shared trunk,
+1. :class:`~causalrl.agents.cgfa.critic.FactoredCritic` — ``K`` value heads on a shared trunk,
    learnable mixture logits ``beta``, and the state-conditional residual gate ``g(s)``.
-2. :func:`~causalrl.agents.factored_advantage.factor_rewards` /
-   :func:`~causalrl.agents.factored_advantage.factor_gae` — the per-factor reward
+2. :func:`~causalrl.agents.cgfa.advantage.factor_rewards` /
+   :func:`~causalrl.agents.cgfa.advantage.factor_gae` — the per-factor reward
    ``phi_k(s') - phi_k(s)`` and the per-factor returns and advantages it accumulates into.
-3. :func:`~causalrl.agents.factored_advantage.blend_advantages` — Eq. 11, the advantage that
+3. :func:`~causalrl.agents.cgfa.advantage.blend_advantages` — Eq. 11, the advantage that
    is written back into the SB3 rollout buffer.
 4. The intervention-calibration loss, fed with ``eps_k``, the SCM's *predicted* per-factor
    change under ``do(arm)``, obtained by re-evaluating the structural equations rather than
@@ -68,8 +68,8 @@ except ModuleNotFoundError:
     )
     sys.exit(0)
 
-from causalrl.agents.cgfa_critic import CGFACriticConfig, FactoredCritic
-from causalrl.agents.factored_advantage import FactoredAdvantageConfig
+from causalrl.agents.cgfa.advantage import FactoredAdvantageConfig
+from causalrl.agents.cgfa.critic import CGFACriticConfig, FactoredCritic
 from causalrl.envs.suite.scbandit import StructuralCausalBanditEnv, make_confounded_chain_env
 from causalrl.envs.wrapper import CausalEnvWrapper
 
@@ -135,7 +135,7 @@ class CGFAAdvantageCallback(BaseCallback):
     Parameters
     ----------
     critic:
-        The :class:`~causalrl.agents.cgfa_critic.FactoredCritic` whose heads correspond, in
+        The :class:`~causalrl.agents.cgfa.critic.FactoredCritic` whose heads correspond, in
         order, to the SCM parents of the reward node.
     tracer:
         Supplies ``phi(s_{t+1})`` and the SCM-predicted ``eps`` per rollout step.

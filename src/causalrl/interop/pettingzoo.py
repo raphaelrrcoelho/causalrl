@@ -1,5 +1,5 @@
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownMemberType=false
-"""PettingZoo ParallelEnv → :class:`~causalrl.data.trajectory.TrajectoryLog` adapter (plan §8.3).
+"""PettingZoo ParallelEnv → :class:`~causalrl.data.trajectory.TrajectoryLog` adapter.
 
 Rolls out a PettingZoo ``ParallelEnv`` (or any object with its ``reset`` / ``step`` / ``agents``
 surface) under supplied per-agent policies and logs every agent-step into a columnar

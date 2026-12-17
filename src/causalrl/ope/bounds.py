@@ -5,7 +5,8 @@ Partial-identification and sensitivity kernels for policy *value*, all returning
 a ``BOUNDED`` :class:`~causalrl.certify.certificate.Certificate`):
 
 * :func:`causal_q_bounds` — Manski natural bounds on ``E[return | do(a), s]`` from confounded RL
-  logs, the no-assumptions floor under any amount of hidden confounding.
+  logs, the no-assumptions floor under any amount of hidden confounding; :func:`bounds_table` and
+  :func:`non_dominated_actions` tabulate it and prune the actions it rules out.
 * :func:`ipw_sensitivity_bounds` — Tan's marginal sensitivity model on a treated counterfactual
   mean, and :func:`msm_policy_value_bounds` its off-policy generalisation ``V(pi_t)``.
 * :func:`msm_contribution_bounds` — the MSM band on a *difference* ``V(pi_on) - V(pi_off)``, the
@@ -23,24 +24,24 @@ re-exported at the top level (``from causalrl import msm_policy_value_bounds``).
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Literal, overload
+from typing import Literal, overload
 
 import numpy as np
 
 from causalrl.bounds.partial import Interval
+from causalrl.certify.certificate import Assumption, Certificate, EstimandSpec, Kind, Provenance
 from causalrl.data.dataset import ConfoundedTrajectoryDataset
 from causalrl.exceptions import NotIdentifiableError
 
-if TYPE_CHECKING:
-    from causalrl.certify.certificate import Certificate
-
 __all__ = [
+    "bounds_table",
     "causal_q_bounds",
     "ipw_sensitivity_bounds",
     "msm_contribution_bounds",
     "msm_per_step_bounds",
     "msm_policy_value_bounds",
     "msm_stratified_bounds",
+    "non_dominated_actions",
 ]
 
 
@@ -70,6 +71,29 @@ def causal_q_bounds(
             witness=(state, action),
         )
     return Interval(lower, upper)
+
+
+def bounds_table(
+    dataset: ConfoundedTrajectoryDataset,
+) -> dict[tuple[int, int], tuple[float, float]]:
+    """Manski [lower, upper] bound on E[R|do(a), s] for every (state, action)."""
+    return {
+        (s, a): causal_q_bounds(dataset, s, a)
+        for s in range(dataset.n_states)
+        for a in range(dataset.n_actions)
+    }
+
+
+def non_dominated_actions(dataset: ConfoundedTrajectoryDataset, state: int) -> list[int]:
+    """Actions whose upper bound is >= the best lower bound at `state`.
+
+    An action a is dominated when its upper bound < max_a' lower(a'); such actions cannot be
+    optimal and may be dropped before online exploration. (With Manski natural bounds this is
+    typically a no-op, returning all actions — a correct safety mechanism, not a bug.)
+    """
+    bounds = [causal_q_bounds(dataset, state, a) for a in range(dataset.n_actions)]
+    best_lower = max(lo for lo, _ in bounds)
+    return [a for a, (_, hi) in enumerate(bounds) if hi >= best_lower]
 
 
 def _fractional_extreme(y: np.ndarray, lo: np.ndarray, hi: np.ndarray, *, maximize: bool) -> float:
@@ -129,15 +153,11 @@ def ipw_sensitivity_bounds(
     (JASA 2006) and Q. Zhao, D. Small, B. Bhattacharya, *Sensitivity Analysis for Inverse
     Probability Weighting Estimators via the Percentile Bootstrap* (JRSS-B 2019). No code is ported.
 
-    ``return_certificate`` (2.0 default): returns a ``BOUNDED`` :class:`Certificate`; pass ``False``
-    for the legacy :class:`Interval`, or ``True`` (equivalently, the ``*_certified`` variant) to be
-    explicit.
+    By default it returns a ``BOUNDED`` :class:`Certificate` (see
+    :func:`ipw_sensitivity_bounds_certified`); pass ``return_certificate=False`` for the bare
+    :class:`Interval`.
     """
-    if return_certificate is None:
-        return_certificate = True  # causalrl 2.0: return a Certificate by default
-    if return_certificate:
-        from causalrl.certify.routines import ipw_sensitivity_bounds_certified
-
+    if return_certificate is None or return_certificate:
         return ipw_sensitivity_bounds_certified(outcomes, propensities, gamma=gamma)
     if gamma < 1.0:
         raise ValueError("gamma must be >= 1")
@@ -196,15 +216,11 @@ def msm_policy_value_bounds(
     Infinite-Horizon Reinforcement Learning* (NeurIPS 2020). The caller supplies ``pi_t`` and the
     nominal ``e0``; no code is ported.
 
-    ``return_certificate`` (2.0 default): returns a ``BOUNDED`` :class:`Certificate`; pass ``False``
-    for the legacy :class:`Interval`, or ``True`` (equivalently, the ``*_certified`` variant) to be
-    explicit.
+    By default it returns a ``BOUNDED`` :class:`Certificate` (see
+    :func:`msm_policy_value_bounds_certified`); pass ``return_certificate=False`` for the bare
+    :class:`Interval`.
     """
-    if return_certificate is None:
-        return_certificate = True  # causalrl 2.0: return a Certificate by default
-    if return_certificate:
-        from causalrl.certify.routines import msm_policy_value_bounds_certified
-
+    if return_certificate is None or return_certificate:
         return msm_policy_value_bounds_certified(
             outcomes, logging_propensities, target_propensities, gamma=gamma
         )
@@ -219,6 +235,52 @@ def msm_policy_value_bounds(
     return Interval(
         _fractional_extreme(y, lo_w, hi_w, maximize=False),
         _fractional_extreme(y, lo_w, hi_w, maximize=True),
+    )
+
+
+def msm_policy_value_bounds_certified(
+    outcomes: Sequence[float],
+    logging_propensities: Sequence[float],
+    target_propensities: Sequence[float],
+    *,
+    gamma: float,
+) -> Certificate:
+    """`msm_policy_value_bounds` as a ``BOUNDED`` certificate (off-policy value under Tan MSM)."""
+    interval: Interval = msm_policy_value_bounds(
+        outcomes, logging_propensities, target_propensities, gamma=gamma, return_certificate=False
+    )
+    return Certificate(
+        claim=f"V(pi_t) bounded under the marginal sensitivity model (gamma={gamma})",
+        estimand=EstimandSpec(query="policy_value", target="mean", policy="pi_t"),
+        kind=Kind.BOUNDED,
+        value=interval,
+        alpha=None,
+        assumptions=(Assumption("MSM", {"gamma": gamma}),),
+        method="msm_policy_value_bounds",
+        witness=None,
+        hedge=None,
+        provenance=Provenance.create(),
+    )
+
+
+def ipw_sensitivity_bounds_certified(
+    outcomes: Sequence[float], propensities: Sequence[float], *, gamma: float
+) -> Certificate:
+    """`ipw_sensitivity_bounds` as a ``BOUNDED`` certificate (Tan MSM on ``E[Y(1)]``)."""
+    interval: Interval = ipw_sensitivity_bounds(
+        outcomes, propensities, gamma=gamma, return_certificate=False
+    )
+    return Certificate(
+        claim=f"E[Y(1)] bounded under the marginal sensitivity model (gamma={gamma})",
+        estimand=EstimandSpec(query="do", target="mean"),
+        kind=Kind.BOUNDED,
+        value=interval,
+        alpha=None,
+        assumptions=(Assumption("MSM", {"gamma": gamma}),),
+        method="ipw_sensitivity_bounds",
+        witness=None,
+        hedge=None,
+        provenance=Provenance.create(),
     )
 
 

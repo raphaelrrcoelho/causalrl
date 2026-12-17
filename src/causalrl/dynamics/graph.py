@@ -32,17 +32,16 @@ from dataclasses import dataclass
 from typing import Literal
 
 import numpy as np
-from numpy.typing import NDArray
 
-from causalrl.dynamics.independence import EdgeTestResult, gcm_test, partial_f_test
-from causalrl.dynamics.transitions import FactoredTransitions
+from causalrl._typing import FloatArray
+from causalrl.data.transitions import FactoredTransitions
+from causalrl.discovery.ci_continuous import EdgeTestResult, gcm_test, partial_f_test
 from causalrl.graphs.causal_graph import CausalGraph
 
 __all__ = ["REWARD", "DynamicsGraph", "EdgeTest", "learn_dynamics_graph"]
 
 REWARD = "reward"
 
-FloatArray = NDArray[np.float64]
 
 ASSUMPTIONS = (
     "no instantaneous effects within a step",

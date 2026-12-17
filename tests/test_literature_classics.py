@@ -24,16 +24,13 @@ from causalrl.bounds.partial import manski_bounds
 from causalrl.curriculum import curriculum_q_learning
 from causalrl.envs.suite.counterfactual_bandit import make_counterfactual_bandit_env
 from causalrl.envs.suite.mabuc import MABUCEnv
+from causalrl.envs.tabular import TabularMDP, q_learning
+from causalrl.estimate.discrete import estimate_effect
 from causalrl.graphs.causal_graph import CausalGraph
-from causalrl.identification.id_algorithm import (
-    estimate_effect,
-    identify_transport,
-    is_identifiable_effect,
-    is_transportable_effect,
-)
+from causalrl.identification.id_algorithm import is_identifiable
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
-from causalrl.shaping import TabularMDP, q_learning
+from causalrl.transport.identify import identify_transport, is_transportable_effect
 
 _N = 40_000
 
@@ -109,7 +106,7 @@ def test_front_door_smoking_tar_cancer() -> None:
     scm = _front_door_scm()
     data = _cols(scm, ["X", "M", "Y"], seed=0)
     graph = CausalGraph(directed_edges=[("X", "M"), ("M", "Y")], bidirected_edges=[("X", "Y")])
-    assert is_identifiable_effect(graph, {"X"}, {"Y"}) is True  # front-door makes it identifiable
+    assert is_identifiable(graph, {"X"}, {"Y"}) is True  # front-door makes it identifiable
     estimate = estimate_effect(graph, {"X"}, {"Y"}, data, do={"X": 1})[(1,)]
     assert estimate == pytest.approx(_true_do_y(scm, 1), abs=0.03)
 
@@ -120,7 +117,7 @@ def test_napkin_is_identifiable() -> None:
         directed_edges=[("R", "W"), ("W", "X"), ("X", "Y")],
         bidirected_edges=[("R", "X"), ("R", "Y")],
     )
-    assert is_identifiable_effect(graph, {"X"}, {"Y"}) is True
+    assert is_identifiable(graph, {"X"}, {"Y"}) is True
 
 
 # --- Instrumental variable: not point-identified, but Manski-bounded ------------------------
@@ -147,7 +144,7 @@ def _iv_scm() -> StructuralCausalModel:
 
 def test_instrumental_variable_unidentified_but_bounded() -> None:
     admg = CausalGraph(directed_edges=[("Z", "X"), ("X", "Y")], bidirected_edges=[("X", "Y")])
-    assert is_identifiable_effect(admg, {"X"}, {"Y"}) is False  # IV alone does not point-identify
+    assert is_identifiable(admg, {"X"}, {"Y"}) is False  # IV alone does not point-identify
     scm = _iv_scm()
     data = _cols(scm, ["X", "Y"], seed=0)
     lo, hi = manski_bounds(data, treatment="X", outcome="Y", action=1)
@@ -157,7 +154,7 @@ def test_instrumental_variable_unidentified_but_bounded() -> None:
 # --- The bow arc: the simplest non-identifiable confounded effect ---------------------------
 def test_bow_arc_not_identifiable() -> None:
     graph = CausalGraph(directed_edges=[("X", "Y")], bidirected_edges=[("X", "Y")])
-    assert is_identifiable_effect(graph, {"X"}, {"Y"}) is False
+    assert is_identifiable(graph, {"X"}, {"Y"}) is False
 
 
 # --- Transportability: covariate shift LA -> NYC --------------------------------------------

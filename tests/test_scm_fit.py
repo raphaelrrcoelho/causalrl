@@ -227,7 +227,7 @@ def test_fit_scm_rejects_a_holdout_outside_the_unit_interval(holdout):
 
 
 def test_fit_scm_mec_refuses_a_cpdag_whose_enumeration_would_not_finish():
-    # I4 regression: _enumerate_mec materialised all 2**k orientations, constructing a CausalGraph
+    # Regression: the MEC enumeration materialised all 2**k orientations, constructing a CausalGraph
     # per candidate, BEFORE the max_members cap was consulted -- so an ordinary PC output on 10
     # variables (~25 undirected edges) hung instead of raising the documented error. 2**25 = 33.5M
     # candidates at the ~37us each measured here is roughly 20 minutes. max_members caps the class,

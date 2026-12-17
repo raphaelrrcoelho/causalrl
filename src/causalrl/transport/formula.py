@@ -25,10 +25,12 @@ from itertools import combinations, product
 from typing import TYPE_CHECKING, Literal
 
 from causalrl.exceptions import CausalGraphError
-from causalrl.graphs.causal_graph import CausalGraph
-from causalrl.identification._separation import LAT, SEL, d_separated, selection_nodes
+from causalrl.graphs.separation import d_separated, selection_nodes
 from causalrl.identification.counterfactual import counterfactual_expectation
-from causalrl.identification.id_algorithm import Estimand, identify_transport
+from causalrl.identification.criteria import is_backdoor_admissible
+from causalrl.identification.estimand import Estimand
+from causalrl.transport.diagram import SelectionDiagram
+from causalrl.transport.identify import identify_transport
 
 if TYPE_CHECKING:
     import torch
@@ -47,44 +49,12 @@ __all__ = [
 
 
 @dataclass(frozen=True)
-class SelectionDiagram:
-    """A causal graph plus the variables whose mechanism differs between source and target.
-
-    Each selection variable carries an implicit selection node ``S -> variable`` (Bareinboim &
-    Pearl). ``selection_variables`` must be a subset of ``graph.nodes``.
-    """
-
-    graph: CausalGraph
-    selection_variables: frozenset[str]
-
-    def __post_init__(self) -> None:
-        unknown = set(self.selection_variables) - set(self.graph.nodes)
-        if unknown:
-            raise CausalGraphError(f"selection variables not in graph: {sorted(unknown)}")
-        if any(n.startswith(SEL) or n.startswith(LAT) for n in self.graph.nodes):
-            raise CausalGraphError(f"node names must not start with {SEL!r} or {LAT!r}")
-
-
-@dataclass(frozen=True)
 class TransportFormula:
     """How to compute ``P*(y | do(x))`` from source and target data."""
 
     kind: Literal["direct", "adjustment"]
     adjustment_set: frozenset[str]
     expression: str
-
-
-def is_backdoor_admissible(graph: CausalGraph, treatment: str, outcome: str, z: set[str]) -> bool:
-    """Back-door criterion: `z` has no descendant of `treatment` and blocks every back-door path
-    (``treatment ⊥ outcome | z`` in the graph with `treatment`'s outgoing edges removed)."""
-    if z & graph.descendants(treatment):
-        return False
-    underline = CausalGraph(
-        [(u, v) for u, v in graph.directed_edges if u != treatment],
-        graph.bidirected_edges,
-        nodes=graph.nodes,
-    )
-    return d_separated(underline, {treatment}, {outcome}, z)
 
 
 def transport_formula(
@@ -138,13 +108,13 @@ def transport_estimand(diagram: SelectionDiagram, *, treatment: str, outcome: st
     """The general (sID) transport estimand for ``P*(outcome | do(treatment))`` over ``diagram``.
 
     A :class:`SelectionDiagram` adapter over
-    :func:`causalrl.identification.id_algorithm.identify_transport`: each target c-factor is taken
+    :func:`causalrl.transport.identify.identify_transport`: each target c-factor is taken
     from the source if its mechanism is invariant, else identified from the target. Raises
     :class:`~causalrl.exceptions.NotIdentifiableError` when not transportable. Generalizes the
     direct / S-admissible-adjustment :func:`transport_formula` (which returns a readable closed form
     for those two cases).
     """
-    return identify_transport(diagram.graph, [treatment], [outcome], diagram.selection_variables)
+    return identify_transport(diagram, treatment, outcome)
 
 
 def transported_effect(

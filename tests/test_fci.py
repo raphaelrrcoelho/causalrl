@@ -31,7 +31,7 @@ from causalrl.discovery.fci import (  # pyright: ignore[reportPrivateUsage]
 )
 from causalrl.exceptions import CausalGraphError
 from causalrl.graphs.causal_graph import CausalGraph
-from causalrl.identification._separation import d_separated
+from causalrl.graphs.separation import d_separated
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 

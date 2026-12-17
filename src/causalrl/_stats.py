@@ -1,15 +1,19 @@
-"""Pure-numpy statistics helpers for the estimation core (§7.2), so the core needs no scipy.
+"""Pure-numpy statistics helpers, so the core needs no scipy.
 
-Only what the doubly-robust estimators require: the inverse standard-normal CDF for
-confidence-interval critical values.
+The inverse standard-normal CDF (confidence-interval critical values), the normal and chi-square
+upper tails (test p-values), and the Wald interval every point estimator reports.
 """
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["norm_ppf"]
+from causalrl.bounds.partial import Interval
+
+__all__ = ["chi2_sf", "norm_ppf", "normal_ci", "normal_sf"]
 
 # Acklam's rational approximation to the inverse standard-normal CDF (relative error < 1.15e-9
 # over the whole open interval). Peter J. Acklam, "An algorithm for computing the inverse normal
@@ -80,3 +84,30 @@ def norm_ppf(p: float | NDArray[np.float64]) -> float | NDArray[np.float64]:
     )
 
     return float(out[0]) if scalar else out
+
+
+def normal_ci(value: float, se: float, alpha: float) -> Interval:
+    """The two-sided Wald interval ``value +/- z_{1 - alpha/2} * se``."""
+    z = float(norm_ppf(1.0 - alpha / 2.0))
+    return Interval(value - z * se, value + z * se)
+
+
+def normal_sf(z: float) -> float:
+    """``P(Z > z)`` for a standard normal, via :func:`math.erfc`."""
+    return 0.5 * math.erfc(z / math.sqrt(2.0))
+
+
+def chi2_sf(x: float, df: int) -> float:
+    """Upper tail ``P(chi2_df > x)``: exact for ``df == 1``, Wilson-Hilferty otherwise.
+
+    ``(X / k) ** (1/3)`` is close to normal with mean ``1 - 2/(9k)`` and variance ``2/(9k)``; the
+    approximation is accurate to about three decimals over the range that matters for a screening
+    test, which keeps the core inside its dependency set rather than pulling in scipy for one tail.
+    """
+    if df <= 0 or x <= 0.0:
+        return 1.0
+    if df == 1:
+        return math.erfc(math.sqrt(x / 2.0))
+    k = float(df)
+    z = ((x / k) ** (1.0 / 3.0) - (1.0 - 2.0 / (9.0 * k))) / math.sqrt(2.0 / (9.0 * k))
+    return min(1.0, max(0.0, normal_sf(z)))

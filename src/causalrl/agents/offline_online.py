@@ -1,11 +1,11 @@
-import math
 from typing import Any
 
 import numpy as np
 
+from causalrl.agents._common import UCB1Table, state_of
 from causalrl.agents.base import Agent
-from causalrl.agents.primitives import non_dominated_actions
 from causalrl.data.dataset import ConfoundedTrajectoryDataset
+from causalrl.ope.bounds import non_dominated_actions
 
 
 class UCDTR(Agent):
@@ -27,9 +27,7 @@ class UCDTR(Agent):
     ) -> None:
         self.n_states = n_states
         self.n_actions = n_actions
-        self._counts = np.zeros((n_states, n_actions))
-        self._sums = np.zeros((n_states, n_actions))
-        self._t = 1
+        self._ucb = UCB1Table(n_states, n_actions)
         self._rng = np.random.default_rng(seed)
         self._allowed: dict[int, list[int]] = {s: list(range(n_actions)) for s in range(n_states)}
         self._require_identified = require_identified
@@ -45,19 +43,8 @@ class UCDTR(Agent):
             self._allowed[s] = non_dominated_actions(dataset, s) or list(range(self.n_actions))
 
     def act(self, observation: dict[str, Any]) -> int:
-        s = int(observation["state"])
-        allowed = self._allowed[s]
-        untried = [a for a in allowed if self._counts[s, a] == 0]
-        if untried:
-            return int(self._rng.choice(untried))
-        means = self._sums[s] / np.maximum(self._counts[s], 1.0)
-        bonus = np.sqrt(2.0 * math.log(self._t) / np.maximum(self._counts[s], 1.0))
-        scores = np.asarray(means + bonus, dtype=np.float64)
-        best = max(allowed, key=lambda a: float(scores[a]))
-        return int(best)
+        s = state_of(observation)
+        return self._ucb.act(s, self._rng, self._allowed[s])
 
     def update(self, observation: dict[str, Any], action: int, reward: float) -> None:
-        s = int(observation["state"])
-        self._counts[s, action] += 1.0
-        self._sums[s, action] += reward
-        self._t += 1
+        self._ucb.update(state_of(observation), action, reward)

@@ -2,9 +2,9 @@
 
 import pytest
 
+from causalrl.bounds.decision import DecisionCertificate
 from causalrl.bounds.partial import Interval, PivotalityCertificate
 from causalrl.certify import Certificate, Kind, as_certificate
-from causalrl.identification.decision import DecisionCertificate
 from causalrl.transport.regret import TransportRegretCertificate
 
 

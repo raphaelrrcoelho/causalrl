@@ -188,6 +188,10 @@ class BoundedSCMFit:
                 return fit
         raise CausalGraphError(f"unknown node: {node!r}")
 
+    def to_certificate(self) -> Certificate:
+        """Same as :meth:`certificate`; the :class:`~causalrl.certify.SupportsCertificate` hook."""
+        return self.certificate()
+
     def certificate(self) -> Certificate:
         """A ``BOUNDED`` certificate naming which nodes cost the model its point identification."""
         bounded = self.bounded_nodes

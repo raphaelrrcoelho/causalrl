@@ -122,7 +122,7 @@ assert DTREnv is not None
 
 
 def test_m0_symbols_exported():
-    for name in ("ConfoundedContextualBandit", "CertifiedPolicyAgent", "run_m0_kill_gate"):
+    for name in ("ConfoundedContextualBandit", "CertifiedPolicyAgent"):
         assert name in causalrl.__all__
         assert getattr(causalrl, name) is not None
 
@@ -131,7 +131,6 @@ def test_m2_symbols_exported():
     for name in (
         "TransportableConfoundedBandit",
         "TransportBackdoorAgent",
-        "run_m2_phase_diagram",
     ):
         assert name in causalrl.__all__
         assert getattr(causalrl, name) is not None
@@ -141,7 +140,6 @@ def test_m3_symbols_exported():
     for name in (
         "ContinuousConfoundedBandit",
         "FunctionApproxBackdoorAgent",
-        "run_m3_function_approx_gate",
     ):
         assert name in causalrl.__all__
         assert getattr(causalrl, name) is not None
@@ -269,19 +267,86 @@ def test_every_export_appears_in_the_api_reference():
     root = Path(__file__).resolve().parent.parent
     reference = (root / "docs" / "api.md").read_text(encoding="utf-8")
     documented = {m.rsplit(".", 1)[-1] for m in re.findall(r"^::: ([\w\.]+)", reference, re.M)}
-    # The lazy export map may rename on the way out (attr `canonical` -> export
+    # The export table may rename on the way out (attr `canonical` -> export
     # `canonical_intervention`), so resolve each export to the attribute it actually points at.
-    source = (root / "src" / "causalrl" / "__init__.py").read_text(encoding="utf-8")
-    block = source[source.index("_EXPORTS") : source.index("API_TIERS")]
-    targets = {
-        name: attr
-        for name, _module, attr in re.findall(
-            r'"([\w]+)":\s*\(\s*\n?\s*"([\w\.]+)",\s*\n?\s*"([\w]+)"', block
-        )
-    }
+    targets = {name: attr for name, (_module, attr) in causalrl._EXPORTS.items()}
     missing = sorted(
         name
         for name in set(causalrl.__all__) - _SURFACE_META
         if targets.get(name, name) not in documented
     )
     assert not missing, f"{len(missing)} exported name(s) absent from docs/api.md: {missing}"
+
+
+def test_type_checking_block_matches_the_export_table():
+    # The lazy ``__getattr__`` is opaque to type checkers; the generated ``if TYPE_CHECKING:``
+    # block is what types ``from causalrl import X`` for users. Regenerate it with
+    # ``python tools/sync_exports.py``.
+    import ast
+
+    root = Path(__file__).resolve().parent.parent
+    tree = ast.parse((root / "src" / "causalrl" / "__init__.py").read_text(encoding="utf-8"))
+    block = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Name)
+        and node.test.id == "_TYPE_CHECKING"
+    )
+    imported = {
+        alias.asname or alias.name: (node.module, alias.name)
+        for node in block.body
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+    deprecated = {
+        name: (target.partition(":")[0], target.partition(":")[2] or name)
+        for name, target in causalrl._DEPRECATED.items()
+    }
+    assert imported == {**causalrl._EXPORTS, **deprecated}, "run `python tools/sync_exports.py`"
+
+
+def test_deprecated_top_level_names_warn_and_still_resolve():
+    import warnings
+
+    assert not set(causalrl._DEPRECATED) & set(causalrl.__all__)
+    for name, target in causalrl._DEPRECATED.items():
+        module = __import__(target.partition(":")[0], fromlist=["_"])
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            value = getattr(causalrl, name)
+        assert value is getattr(module, target.partition(":")[2] or name)
+        assert any(issubclass(w.category, DeprecationWarning) for w in caught), name
+
+
+@pytest.mark.parametrize("package", ["agents", "data", "envs", "eval", "identification", "interop"])
+def test_subpackage_namespace_reexports_exactly_its_public_names(package):
+    # A lazy subpackage namespace re-exports every top-level name whose home module lives under
+    # it, and nothing else; each resolves to the very object the top level gives. The tables are
+    # generated: run `python tools/sync_exports.py` after moving an export.
+    import ast
+    import importlib
+
+    module = importlib.import_module(f"causalrl.{package}")
+    prefix = f"causalrl.{package}."
+    expected = {n: t for n, t in causalrl._EXPORTS.items() if t[0].startswith(prefix)}
+    assert expected == module._EXPORTS, "run `python tools/sync_exports.py`"
+    assert sorted(module.__all__) == sorted(expected)
+    for name in module.__all__:
+        assert getattr(module, name) is getattr(causalrl, name), name
+
+    tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
+    block = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Name)
+        and node.test.id == "_TYPE_CHECKING"
+    )
+    imported = {
+        alias.asname or alias.name: (node.module, alias.name)
+        for node in block.body
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+    assert imported == expected, "run `python tools/sync_exports.py`"

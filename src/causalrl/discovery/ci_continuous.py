@@ -37,9 +37,11 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["EdgeTestResult", "chi2_sf", "gcm_test", "partial_f_test"]
+from causalrl._basis import centered_ridge, cosine_basis, cosine_map
+from causalrl._stats import chi2_sf
+from causalrl._typing import FloatArray
 
-FloatArray = NDArray[np.float64]
+__all__ = ["EdgeTestResult", "chi2_sf", "gcm_test", "partial_f_test"]
 
 
 @dataclass(frozen=True)
@@ -48,21 +50,6 @@ class EdgeTestResult:
 
     statistic: float
     p_value: float
-
-
-def _normal_sf(z: float) -> float:
-    return 0.5 * math.erfc(z / math.sqrt(2.0))
-
-
-def chi2_sf(x: float, df: int) -> float:
-    """Upper tail of a chi-square law: exact for ``df == 1``, Wilson-Hilferty otherwise."""
-    if x <= 0.0:
-        return 1.0
-    if df == 1:
-        return math.erfc(math.sqrt(x / 2.0))
-    k = float(df)
-    z = ((x / k) ** (1.0 / 3.0) - (1.0 - 2.0 / (9.0 * k))) / math.sqrt(2.0 / (9.0 * k))
-    return _normal_sf(z)
 
 
 def _standardise(z: FloatArray) -> FloatArray:
@@ -127,34 +114,21 @@ def partial_f_test(
 def cosine_features(z: FloatArray, n_features: int, rng: np.random.Generator) -> FloatArray:
     """Random Fourier features of standardised ``z`` at four frequency scales.
 
-    One bandwidth is a bet on how fast the mechanism varies; a wrong bet leaves structure in the
-    residual that the GCM then reads as dependence. Cycling the frequency scale through
-    ``(0.5, 1, 2, 4) / sqrt(d)`` covers slow trends and fast oscillation with one basis.
+    See :func:`causalrl._basis.cosine_basis` for why the scale cycles.
     """
     d = z.shape[1]
     if d == 0 or n_features == 0:
         return np.zeros((z.shape[0], 0))
-    scales = np.array([0.5, 1.0, 2.0, 4.0])[np.arange(n_features) % 4] / math.sqrt(d)
-    w = rng.normal(size=(d, n_features)) * scales
-    b = rng.uniform(0.0, 2.0 * math.pi, size=n_features)
-    return math.sqrt(2.0 / n_features) * np.cos(z @ w + b)
+    return cosine_map(z, *cosine_basis(d, n_features, rng))
 
 
 def _ridge_fit_predict(
     train_x: FloatArray, train_y: FloatArray, test_x: FloatArray, ridge: float
 ) -> FloatArray:
-    y0 = float(train_y.mean())
-    if train_x.shape[1] == 0:
-        return y0 * np.ones(test_x.shape[0], dtype=np.float64)
-    mu = train_x.mean(axis=0)
-    a = train_x - mu
-    gram = a.T @ a + ridge * np.eye(a.shape[1])
-    # lstsq, not solve: OpenBLAS's threaded LU makes ``solve`` pathologically slow on small
-    # systems on many-core machines, and this runs once per fold per candidate edge.
-    coef: FloatArray = np.asarray(
-        np.linalg.lstsq(gram, a.T @ (train_y - y0), rcond=None)[0], dtype=np.float64
-    )
-    return np.asarray(y0 + (test_x - mu) @ coef, dtype=np.float64)
+    coef, intercept = centered_ridge(train_x, train_y, ridge)
+    if coef.size == 0:
+        return intercept * np.ones(test_x.shape[0], dtype=np.float64)
+    return np.asarray(intercept + test_x @ coef, dtype=np.float64)
 
 
 def _cross_fit_residuals(

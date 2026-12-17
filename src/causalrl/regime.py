@@ -1,7 +1,7 @@
-"""Regime: a labeled data-generating configuration (plan §5.3).
+"""Regime: a labeled data-generating configuration.
 
 Named selection-marked variables (mechanisms that differ from the reference) plus parameters.
-Built on the transport :class:`~causalrl.identification.id_algorithm.Domain`: ``selection``
+Built on the transport :class:`~causalrl.transport.identify.Domain`: ``selection``
 projects directly to a Domain's selection set. Hashable, serializable, and composable (``a | b``
 merges the two, detecting conflicts on shared parameters). Parameter values should be JSON scalars
 (int/float/str/bool) so certificates and logs can serialize them.
@@ -14,12 +14,12 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from causalrl.identification.id_algorithm import Domain
+from causalrl.transport.identify import Domain
 
 
 @dataclass(frozen=True)
 class Regime:
-    """A labeled data-generating configuration (§5.3)."""
+    """A labeled data-generating configuration."""
 
     name: str
     selection: frozenset[str] = frozenset()

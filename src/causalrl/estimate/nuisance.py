@@ -1,4 +1,4 @@
-"""Default nuisance learners for the estimation core (§7.2): pure-numpy so ``estimate/`` has no
+"""Default nuisance learners for the estimation core: pure-numpy so ``estimate/`` has no
 hard scipy/sklearn dependency, while remaining sklearn-compatible.
 
 ``Regressor`` / ``Classifier`` are minimal duck-typed protocols matching the sklearn estimator API
@@ -14,11 +14,10 @@ from __future__ import annotations
 from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
-from numpy.typing import NDArray
+
+from causalrl._typing import FloatArray
 
 __all__ = ["Classifier", "LogisticRegressor", "Regressor", "RidgeRegressor"]
-
-FloatArray = NDArray[np.float64]
 
 
 @runtime_checkable

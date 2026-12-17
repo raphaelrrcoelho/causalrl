@@ -26,9 +26,11 @@ from collections.abc import Callable
 import numpy as np
 from numpy.typing import NDArray
 
+from causalrl._typing import FloatArray, IntArray
+from causalrl.data.transitions import FactoredTransitions
 from causalrl.dynamics.graph import REWARD, next_name
 from causalrl.dynamics.model import AdditiveNoiseDynamics
-from causalrl.dynamics.transitions import FactoredTransitions, FloatArray, IntArray
+from causalrl.exceptions import LowFidelityError
 
 __all__ = [
     "LowFidelityError",
@@ -38,10 +40,6 @@ __all__ = [
 ]
 
 ActionSampler = Callable[[FloatArray, np.random.Generator], FloatArray]
-
-
-class LowFidelityError(ValueError):
-    """A mechanism the counterfactual must imagine fits the held-out data too poorly to trust."""
 
 
 def action_dependent_outputs(model: AdditiveNoiseDynamics) -> tuple[str, ...]:

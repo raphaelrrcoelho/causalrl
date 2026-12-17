@@ -35,8 +35,8 @@ from typing import Any, Generic, Protocol, TypeVar, cast
 
 import numpy as np
 
+from causalrl._typing import FloatArray
 from causalrl.intervention import canonical
-from causalrl.state import FloatArray
 
 __all__ = [
     "FeatureDecisionLog",

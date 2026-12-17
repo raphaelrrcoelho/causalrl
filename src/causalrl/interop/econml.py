@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from causalrl.identification.estimate import PolicyValueContrast
+from causalrl.bounds.decision import PolicyValueContrast
 
 
 def policy_from_econml_cate(

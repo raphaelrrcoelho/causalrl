@@ -15,6 +15,7 @@ One home for the whole question, from decision to estimate to deployment guarant
 ``causalrl.identification.transport_regret`` in 3.1.0; the old paths are deprecated aliases.
 """
 
+from causalrl.transport.diagram import SelectionDiagram
 from causalrl.transport.estimate import (
     certify_transported_effect,
     certify_transported_policy_value,
@@ -22,7 +23,6 @@ from causalrl.transport.estimate import (
     transport_sequential_gcomp,
 )
 from causalrl.transport.formula import (
-    SelectionDiagram,
     TransportFormula,
     is_transportable,
     transport_estimand,

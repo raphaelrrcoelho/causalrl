@@ -7,13 +7,13 @@ from itertools import product
 import pytest
 
 from causalrl.envs.suite.games import coordination_game, matching_pennies, prisoners_dilemma
-from causalrl.games import (
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.magames.game import (
     CausalGame,
     decision_node,
     mixed_nash_equilibria,
     utility_node,
 )
-from causalrl.graphs.causal_graph import CausalGraph
 
 
 def test_matching_pennies_unique_uniform_mix() -> None:
@@ -44,7 +44,7 @@ def test_coordination_game_two_pure_plus_one_mixed() -> None:
 
 def test_every_pure_equilibrium_is_a_mixed_equilibrium() -> None:
     # Consistency: each pure NE must show up (as a point mass) among the mixed equilibria.
-    from causalrl.games import pure_nash_equilibria
+    from causalrl.magames.game import pure_nash_equilibria
 
     game = coordination_game()
     mixed = mixed_nash_equilibria(game)
@@ -85,7 +85,7 @@ def test_three_player_cyclic_has_the_uniform_mixed_equilibrium() -> None:
 
 
 def test_three_player_results_are_all_epsilon_nash() -> None:
-    from causalrl.games import _is_epsilon_nash
+    from causalrl.magames.game import _is_epsilon_nash
 
     game = _three_player_cyclic_matching()
     equilibria = mixed_nash_equilibria(game)

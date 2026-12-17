@@ -26,7 +26,7 @@ class _FakeD3rlpy:
 
 def test_to_mdp_dataset_one_hots_states(monkeypatch):
     monkeypatch.setitem(sys.modules, "d3rlpy", _FakeD3rlpy)
-    from causalrl.scale.d3rlpy import to_mdp_dataset
+    from causalrl.interop.d3rlpy import to_mdp_dataset
 
     trs = [Transition(0, 1, 1.0, 1, False), Transition(1, 0, 0.5, 1, True)]
     ds = ConfoundedTrajectoryDataset(trs, n_states=2, n_actions=2)

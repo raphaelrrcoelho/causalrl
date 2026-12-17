@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from causalrl.graphs.causal_graph import CausalGraph
-from causalrl.identification._separation import canonical_dag, d_separated, selection_nodes
+from causalrl.graphs.separation import canonical_dag, d_separated, selection_nodes
 
 
 def test_selection_node_breaks_invariance() -> None:

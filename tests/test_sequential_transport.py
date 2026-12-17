@@ -12,9 +12,9 @@ import numpy as np
 
 from causalrl.certify.certificate import Certificate, Kind
 from causalrl.graphs.causal_graph import CausalGraph
-from causalrl.ope.sequential import sequential_ice_values
+from causalrl.ope.longitudinal import sequential_ice_values
+from causalrl.transport.diagram import SelectionDiagram
 from causalrl.transport.estimate import certify_transported_policy_value
-from causalrl.transport.formula import SelectionDiagram
 
 # Shared-mechanism T=2 DGP with a DISCRETE baseline B; only P(B) differs across domains.
 T1, T2, G1, G2, ALPHA, BETA = 1.0, 2.0, 0.5, 0.5, 0.7, 1.0

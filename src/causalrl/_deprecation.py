@@ -16,8 +16,9 @@ from __future__ import annotations
 import importlib
 import sys
 import warnings
+from collections.abc import Callable, Mapping
 
-__all__ = ["alias_module"]
+__all__ = ["alias_module", "moved_attributes", "warn_moved_package"]
 
 
 def _importer_stacklevel() -> int:
@@ -60,3 +61,44 @@ def alias_module(old: str, new: str, *, removed_in: str = "4.0") -> None:
         stacklevel=_importer_stacklevel(),
     )
     sys.modules[old] = target
+
+
+def moved_attributes(
+    old: str, moved: Mapping[str, str], *, removed_in: str = "4.0"
+) -> Callable[[str], object]:
+    """A module ``__getattr__`` that resolves names moved out of ``old``, with a warning.
+
+    For a module that was *split*, so the whole module cannot be aliased: assign the result as the
+    old module's ``__getattr__``, mapping each moved name to its new module::
+
+        __getattr__ = moved_attributes(__name__, {"Domain": "causalrl.transport.identify"})
+    """
+
+    def __getattr__(name: str) -> object:
+        new = moved.get(name)
+        if new is None:
+            raise AttributeError(f"module {old!r} has no attribute {name!r}")
+        warnings.warn(
+            f"{old}.{name} moved to {new} in causalrl 3.1; the old path is removed in "
+            f"{removed_in}. Import it from {new} (or the top-level causalrl namespace) instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return getattr(importlib.import_module(new), name)
+
+    return __getattr__
+
+
+def warn_moved_package(old: str, new: str, *, removed_in: str = "4.0") -> None:
+    """Warn that the package ``old`` is deprecated, attributing the warning to its importer.
+
+    For a package that cannot be aliased with :func:`alias_module` because its own submodules are
+    still imported through it (each of those is a shim of its own). Call it from the package's
+    ``__init__``.
+    """
+    _SHIMS.add(old)
+    warnings.warn(
+        f"{old} is deprecated and is removed in {removed_in}; use {new} instead.",
+        DeprecationWarning,
+        stacklevel=_importer_stacklevel(),
+    )

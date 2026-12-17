@@ -1,12 +1,12 @@
-"""Typed agent populations for multi-agent causal games (plan §8.1).
+"""Typed agent populations for multi-agent causal games.
 
 An :class:`AgentType` is a template — an action set plus a payoff template over the joint profile —
 shared across the instances of that type (explicit parameter sharing). A :class:`Population`
 instantiates ``N`` named agents from types and materialises the shipped
-:class:`~causalrl.games.CausalGame` (a MAID with a decision and utility node per agent). A
-:class:`LearnerTopology` labels how the population learns and, per invariant I2, caps the epistemic
+:class:`~causalrl.magames.game.CausalGame` (a MAID with a decision and utility node per agent). A
+:class:`LearnerTopology` labels how the population learns and caps the epistemic
 ``Kind`` any certificate about it may claim: a single learner in a fixed population supports
-``IDENTIFIED`` claims (Phase-1 machinery applies to it), while simultaneous independent learners or
+``IDENTIFIED`` claims, while simultaneous independent learners or
 centralised training are ``EMPIRICAL`` only.
 """
 
@@ -18,8 +18,8 @@ from dataclasses import dataclass, field
 from itertools import product
 
 from causalrl.certify.certificate import Kind
-from causalrl.games import CausalGame, decision_node, utility_node
 from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.magames.game import CausalGame, decision_node, utility_node
 
 __all__ = [
     "AgentType",
@@ -93,7 +93,7 @@ class Population:
         return {a: self.types[a].actions for a in self.agents}
 
     def to_game(self) -> CausalGame:
-        """Materialise the normal-form :class:`~causalrl.games.CausalGame` (small ``N``).
+        """Materialise the normal-form :class:`~causalrl.magames.game.CausalGame` (small ``N``).
 
         Per-agent graphs stay factored in the templates; this fully materialises the joint payoff
         tables and a MAID with an edge from every decision to every utility (a general normal-form

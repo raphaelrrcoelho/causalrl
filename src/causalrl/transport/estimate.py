@@ -1,4 +1,4 @@
-"""Estimation layer for transportability (plan §7.5).
+"""Estimation layer for transportability.
 
 The shipped :func:`~causalrl.transport.formula.transport_formula` decides *whether* an effect
 ``P*(outcome | do(treatment))`` transports across a selection diagram (source vs target mechanisms)
@@ -9,7 +9,7 @@ the transported mean and returns a unified :class:`Certificate`:
 
 * transportable ``direct`` -> the source interventional mean (back-door g-computation) transfers.
 * transportable ``adjustment`` -> source conditionals reweighted by the target covariate marginal.
-* not transportable -> a hedge (I3); ``transport_regret_certificate`` is the shipped floor.
+* not transportable -> a hedge; ``transport_regret_certificate`` is the shipped floor.
 
 Discrete adjustment covariates are assumed (as in the shipped ``transported_effect``); the estimate
 is g-computation over their strata, renormalised over strata present in both samples.
@@ -18,12 +18,12 @@ is g-computation over their strata, renormalised over strata present in both sam
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 
+from causalrl._typing import FloatArray
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -33,20 +33,32 @@ from causalrl.certify.certificate import (
     Provenance,
     Witness,
 )
-from causalrl.exceptions import NotIdentifiableError
+from causalrl.exceptions import CausalGraphError, NotIdentifiableError
 from causalrl.graphs import graph_hash
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.criteria import backdoor_adjustment_set
-from causalrl.ope.sequential import OutcomeFactory, sequential_ice_values
-from causalrl.transport.formula import SelectionDiagram, transport_formula
+from causalrl.identification.estimand import (
+    EvalContext,
+    empirical_joint,
+    evaluate,
+)
+from causalrl.ope.longitudinal import OutcomeFactory, sequential_ice_values
+from causalrl.transport.diagram import SelectionDiagram
+from causalrl.transport.formula import transport_formula
+from causalrl.transport.identify import (
+    Domain,
+    identify_transport,
+    identify_transport_general,
+)
 
 __all__ = [
     "certify_transported_effect",
     "certify_transported_policy_value",
+    "estimate_transport_general",
+    "estimate_transported_effect",
     "transport_gcomp",
     "transport_sequential_gcomp",
 ]
-
-FloatArray = NDArray[np.float64]
 
 
 def _strata_keys(data: Mapping[str, Any], z_vars: list[str]) -> list[tuple[int, ...]]:
@@ -135,7 +147,7 @@ def certify_transported_effect(
     Uses the shipped :func:`~causalrl.transport.formula.transport_formula` to decide
     transportability, then estimates the closed form from ``source_data`` / ``target_data`` (numpy,
     discrete adjustment covariates). Returns a ``kind=IDENTIFIED`` certificate with the point value
-    and the transport witness, or a hedged certificate when the effect is not transportable (I3).
+    and the transport witness, or a hedged certificate when the effect is not transportable.
     """
     formula = transport_formula(
         diagram, treatment=treatment, outcome=outcome, max_adjustment_size=max_adjustment_size
@@ -261,7 +273,7 @@ def certify_transported_policy_value(
     outcome_model: OutcomeFactory | None = None,
     policy: str = "pi",
 ) -> Certificate:
-    """Certify a deterministic policy's transported finite-horizon value (hedge-first; §7.5).
+    """Certify a deterministic policy's transported finite-horizon value (hedge-first).
 
     ``stages[t]`` is ``{"history": (names...), "treatment": name}`` for stage ``t``;
     ``target_actions`` gives a constant target action per stage. Sequential/policy-value transport
@@ -269,7 +281,7 @@ def certify_transported_policy_value(
     is confined to the baseline distribution ``H_1`` (a population shift, downstream mechanisms
     shared): the source sequential g-computation is reweighted to the target baseline marginal
     (discrete baseline strata, as in :func:`certify_transported_effect`). Any selection node on a
-    time-varying covariate, treatment, or the outcome yields a **hedge** (I3), with
+    time-varying covariate, treatment, or the outcome yields a **hedge**, with
     ``transport_regret_certificate`` the shipped floor. Sequential ignorability is recorded as a
     non-checkable assumption.
     """
@@ -328,3 +340,64 @@ def certify_transported_policy_value(
         hedge=None,
         provenance=Provenance.create(graph_hash=graph_hash(diagram.graph)),
     )
+
+
+def estimate_transport_general(
+    target_graph: CausalGraph,
+    treatment: Iterable[str],
+    outcome: Iterable[str],
+    domains: Iterable[Domain],
+    *,
+    domain_data: Mapping[str, Mapping[str, np.ndarray]],
+    experiment_data: Mapping[tuple[str, frozenset[str]], Mapping[str, np.ndarray]] | None = None,
+    do: Mapping[str, int],
+) -> dict[tuple[int, ...], float]:
+    """Estimate the target effect ``P*(outcome | do(treatment = do))`` across ``domains``.
+
+    ``domain_data`` maps each domain name (including ``"target"``) to an observational dataset over
+    ``target_graph.nodes``; ``experiment_data`` maps ``(domain, frozenset(target))`` to a randomized
+    experimental dataset. Identifies the estimand via :func:`identify_transport_general`, evaluates
+    it against the supplied data, and returns the outcome distribution keyed in ``sorted(outcome)``
+    order.
+    """
+    doms = list(domains)
+    estimand = identify_transport_general(target_graph, treatment, outcome, doms)
+    if "target" not in domain_data:
+        raise CausalGraphError("domain_data must include 'target'")
+    nodes = target_graph.nodes
+    domains_f = {name: empirical_joint(rows, nodes) for name, rows in domain_data.items()}
+    exps_f = {key: empirical_joint(rows, nodes) for key, rows in (experiment_data or {}).items()}
+    ctx = EvalContext(domains_f["target"], {}, domains_f, exps_f)
+    factor = evaluate(estimand, ctx).condition(do)
+    targets = sorted(outcome)
+    factor = factor.marginalize(set(factor.variables) - set(targets)).reorder(targets)
+    return dict(factor.table)
+
+
+def estimate_transported_effect(
+    graph: CausalGraph,
+    treatment: Iterable[str],
+    outcome: Iterable[str],
+    selection: Iterable[str],
+    source_data: Mapping[str, np.ndarray],
+    target_data: Mapping[str, np.ndarray],
+    *,
+    do: Mapping[str, int],
+) -> dict[tuple[int, ...], float]:
+    """Estimate the target effect ``P*(outcome | do(treatment = do))`` from source + target data.
+
+    Identifies the transport estimand (:func:`identify_transport`), then evaluates it with source
+    c-factors read from ``source_data`` and target c-factors from ``target_data`` (both discrete
+    integer columns over ``graph.nodes``). Returns the outcome distribution keyed in
+    ``sorted(outcome)`` order.
+    """
+    estimand = identify_transport(graph, treatment, outcome, selection)
+    domains = {
+        "source": empirical_joint(source_data, graph.nodes),
+        "target": empirical_joint(target_data, graph.nodes),
+    }
+    context = EvalContext(domains["target"], {}, domains, {})
+    factor = evaluate(estimand, context).condition(do)
+    targets = sorted(outcome)
+    factor = factor.marginalize(set(factor.variables) - set(targets)).reorder(targets)
+    return dict(factor.table)

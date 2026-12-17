@@ -1,6 +1,6 @@
-"""Dense two-phase simplex in pure NumPy (internal; plan: CCE bounds are linear programs).
+"""Dense two-phase simplex in pure NumPy (internal; CCE bounds are linear programs).
 
-The core deliberately ships without scipy (see ``estimate/_stats.py``); the polytopes solved here —
+The core deliberately ships without scipy (see ``causalrl/_stats.py``); the polytopes solved here —
 deviation-constraint sets of small finite games — have a handful of variables and constraints, so a
 dense tableau simplex with Bland's anti-cycling rule is exact enough and dependency-free.
 """
@@ -11,9 +11,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
-from numpy.typing import NDArray
 
-FloatArray = NDArray[np.float64]
+from causalrl._typing import FloatArray
 
 __all__ = ["LPResult", "solve_lp"]
 

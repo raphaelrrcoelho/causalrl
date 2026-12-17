@@ -129,7 +129,7 @@ class TestOrchestration:
 class TestEstimateDelegation:
     def test_certify_decision_equals_certify_estimate_over_random_inputs(self):
         from causalrl import certify_estimate
-        from causalrl.identification.estimate import PolicyValueContrast
+        from causalrl.bounds.decision import PolicyValueContrast
 
         rng = np.random.default_rng(11)
         for _ in range(5):
@@ -149,7 +149,7 @@ class TestEstimateDelegation:
 
     def test_estimate_overload_matches_certify_estimate(self):
         from causalrl import certify_estimate
-        from causalrl.identification.estimate import PolicyValueContrast
+        from causalrl.bounds.decision import PolicyValueContrast
 
         y = [0.0, 1.0, 0.0, 1.0]
         e0 = [0.5, 0.5, 0.5, 0.5]
@@ -159,7 +159,7 @@ class TestEstimateDelegation:
         assert certify_decision(estimate=c) == certify_estimate(c)
 
     def test_estimate_and_raw_logs_are_mutually_exclusive(self):
-        from causalrl.identification.estimate import PolicyValueContrast
+        from causalrl.bounds.decision import PolicyValueContrast
 
         c = PolicyValueContrast.from_binary([0.0, 1.0], [1, 0], propensities=[0.5, 0.5])
         with pytest.raises(ValueError, match="either raw logs"):

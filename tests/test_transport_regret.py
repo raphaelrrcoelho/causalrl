@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from causalrl.graphs.causal_graph import CausalGraph
-from causalrl.transport.formula import SelectionDiagram
+from causalrl.transport.diagram import SelectionDiagram
 from causalrl.transport.regret import (
     decision_abstain_mask,
     decision_flip_rate,

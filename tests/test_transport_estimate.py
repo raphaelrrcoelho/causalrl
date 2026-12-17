@@ -11,8 +11,8 @@ import numpy as np
 
 from causalrl.certify.certificate import Certificate, Kind
 from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.transport.diagram import SelectionDiagram
 from causalrl.transport.estimate import certify_transported_effect
-from causalrl.transport.formula import SelectionDiagram
 
 B0, BX, BW = 1.0, 2.0, 1.5
 

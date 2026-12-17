@@ -15,7 +15,7 @@ from torch.distributions import Bernoulli, Distribution, Uniform
 from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
-from causalrl.transport.formula import SelectionDiagram
+from causalrl.transport.diagram import SelectionDiagram
 
 _EDGES = [("Z", "X"), ("Z", "Y"), ("X", "Y")]
 

@@ -19,7 +19,7 @@ import time
 
 import numpy as np
 
-from causalrl.backends.streaming import StreamingMoments, WeightedStreamingRatio
+from causalrl.data.streaming import StreamingMoments, WeightedStreamingRatio
 from causalrl.data.trajectory import TrajectoryLog
 from causalrl.ope.ipw import stream_policy_value
 

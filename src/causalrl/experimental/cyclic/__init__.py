@@ -1,4 +1,4 @@
-"""Experimental cyclic-SCM support (plan §11; post-2.0, 2.x-experimental track).
+"""Experimental cyclic-SCM support, outside the semver guarantees.
 
 Feedback systems -- control loops, coupled steady-state models -- are *cyclic* structural causal
 models; the shipped core is acyclic-only. This package adds the minimum needed to reason about the
@@ -15,7 +15,7 @@ documented solvable classes (linear / contractive), always hedging outside them:
   ``do``? Returns a :class:`~causalrl.certify.certificate.Certificate`.
 
 **Stability:** nothing in the stable public API imports this package; it is not API-frozen and is
-outside causalrl's semver guarantees until promoted out of ``experimental/`` (plan §4, §14, §15).
+outside causalrl's semver guarantees until promoted out of ``experimental/``.
 """
 
 from __future__ import annotations

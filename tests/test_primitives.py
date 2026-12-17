@@ -1,5 +1,5 @@
-from causalrl.agents.primitives import bounds_table, non_dominated_actions
 from causalrl.data.dataset import ConfoundedTrajectoryDataset, Transition
+from causalrl.ope.bounds import bounds_table, non_dominated_actions
 
 
 def make_dataset() -> ConfoundedTrajectoryDataset:

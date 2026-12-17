@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from itertools import combinations, product
 
 from causalrl.exceptions import CausalGraphError
 from causalrl.graphs.causal_graph import CausalGraph
@@ -25,6 +26,48 @@ class CPDAG:
                 f"CPDAG is not fully oriented; undirected edges remain: {remaining}"
             )
         return CausalGraph(directed_edges=sorted(self.directed_edges), nodes=list(self.variables))
+
+    def members(self) -> list[CausalGraph]:
+        """Every DAG in the equivalence class.
+
+        Each acyclic orientation of the undirected edges that introduces no new v-structure. The
+        search tries all ``2 ** k`` orientations of the ``k`` undirected edges, so its cost is
+        exponential in ``k`` whatever the class size turns out to be; check
+        ``len(self.undirected_edges)`` before calling it on a large CPDAG. An empty list means no
+        orientation is acyclic: the directed edges already contain a cycle.
+        """
+        undirected = [tuple(sorted(edge)) for edge in sorted(self.undirected_edges, key=sorted)]
+        base = set(self.directed_edges)
+        adjacency = {frozenset(e) for e in (*base, *undirected)}
+        baseline = _v_structures(base, adjacency)
+        graphs: list[CausalGraph] = []
+        for choice in product([False, True], repeat=len(undirected)):
+            edges = set(base)
+            for (a, b), reversed_ in zip(undirected, choice, strict=True):
+                edges.add((b, a) if reversed_ else (a, b))
+            try:
+                graph = CausalGraph(directed_edges=sorted(edges), nodes=list(self.variables))
+            except CausalGraphError:
+                continue  # cyclic orientation
+            if _v_structures(edges, adjacency) != baseline:
+                continue
+            graphs.append(graph)
+        return graphs
+
+
+def _v_structures(
+    edges: set[tuple[str, str]], adjacency: set[frozenset[str]]
+) -> set[tuple[str, str, str]]:
+    """Unshielded colliders ``a -> c <- b`` with ``a``, ``b`` non-adjacent."""
+    found: set[tuple[str, str, str]] = set()
+    parents: dict[str, set[str]] = {}
+    for u, v in edges:
+        parents.setdefault(v, set()).add(u)
+    for child, ps in parents.items():
+        for a, b in combinations(sorted(ps), 2):
+            if frozenset((a, b)) not in adjacency:
+                found.add((a, child, b))
+    return found
 
 
 CIRCLE, ARROW, TAIL = "o", ">", "-"

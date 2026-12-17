@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 
-from causalrl.identification.estimate import PolicyValueContrast
+from causalrl.bounds.decision import PolicyValueContrast
 
 
 def _extract_propensities(estimate: Any) -> list[float]:

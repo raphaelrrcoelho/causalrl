@@ -16,14 +16,13 @@ builds its value table from columnar data and takes no SCM (sub-project 4 of
 from __future__ import annotations
 
 from collections.abc import Mapping
-from itertools import combinations, product
 from typing import Any, Literal, NamedTuple
 
 import numpy as np
 from torch.distributions import Distribution
 
 from causalrl.discovery import CPDAG
-from causalrl.exceptions import CausalGraphError, NotIdentifiableError
+from causalrl.exceptions import NotIdentifiableError
 from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.fitters import (
     ANMFit,
@@ -38,7 +37,7 @@ from causalrl.scm.scm import StructuralCausalModel
 _MAX_DISCRETE_LEVELS = 20
 
 _MAX_MEC_ENUMERATION = 4096
-"""Candidate orientations :func:`_enumerate_mec` will materialise before refusing.
+"""Candidate orientations :meth:`CPDAG.members` will materialise before refusing.
 
 An equivalence class is enumerated by trying all ``2 ** k`` orientations of its ``k`` undirected
 edges, so the WORK is exponential in ``k`` whatever the resulting class size turns out to be.
@@ -273,7 +272,7 @@ def fit_scm_mec(
             f"max_members caps the class and so cannot cap this. Narrow the CPDAG with tiers via "
             f"orient() (or supply interventional data) before fitting."
         )
-    members = _enumerate_mec(cpdag)
+    members = cpdag.members()
     if not members:
         # No orientation of the undirected edges is acyclic, so the CPDAG's *directed* edges
         # already contain a cycle and no DAG is consistent with it. Returning [] here would hand
@@ -297,39 +296,3 @@ def fit_scm_mec(
             "raise the cap deliberately or narrow the CPDAG with tiers via orient()"
         )
     return [fit_scm(data, graph=graph, **kwargs) for graph in members]
-
-
-def _enumerate_mec(cpdag: CPDAG) -> list[CausalGraph]:
-    """Every acyclic orientation of the undirected edges that introduces no new v-structure."""
-    undirected = [tuple(sorted(edge)) for edge in sorted(cpdag.undirected_edges, key=sorted)]
-    base = set(cpdag.directed_edges)
-    adjacency = {frozenset(e) for e in (*base, *undirected)}
-    baseline = _v_structures(base, adjacency)
-    graphs: list[CausalGraph] = []
-    for choice in product([False, True], repeat=len(undirected)):
-        edges = set(base)
-        for (a, b), reversed_ in zip(undirected, choice, strict=True):
-            edges.add((b, a) if reversed_ else (a, b))
-        try:
-            graph = CausalGraph(directed_edges=sorted(edges), nodes=list(cpdag.variables))
-        except CausalGraphError:
-            continue  # cyclic orientation
-        if _v_structures(edges, adjacency) != baseline:
-            continue
-        graphs.append(graph)
-    return graphs
-
-
-def _v_structures(
-    edges: set[tuple[str, str]], adjacency: set[frozenset[str]]
-) -> set[tuple[str, str, str]]:
-    """Unshielded colliders ``a -> c <- b`` with ``a``, ``b`` non-adjacent."""
-    found: set[tuple[str, str, str]] = set()
-    parents: dict[str, set[str]] = {}
-    for u, v in edges:
-        parents.setdefault(v, set()).add(u)
-    for child, ps in parents.items():
-        for a, b in combinations(sorted(ps), 2):
-            if frozenset((a, b)) not in adjacency:
-                found.add((a, child, b))
-    return found

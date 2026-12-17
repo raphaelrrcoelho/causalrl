@@ -17,10 +17,10 @@ The environment :class:`~causalrl.envs.suite.factored.DistractorReachEnv` has on
 every kind and exposes its true graph, for checking the learner against ground truth.
 """
 
+from causalrl.data.transitions import FactoredTransitions, collect_transitions
 from causalrl.dynamics.abstraction import CausalStateAbstraction, StatePartition, partition_state
 from causalrl.dynamics.graph import REWARD, DynamicsGraph, EdgeTest, learn_dynamics_graph
 from causalrl.dynamics.model import AdditiveNoiseDynamics, fit_dynamics_model
-from causalrl.dynamics.transitions import FactoredTransitions, collect_transitions
 
 __all__ = [
     "REWARD",

@@ -33,6 +33,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from causalrl.dynamics.graph import DynamicsGraph
+from causalrl.envs.base import seed_np_random
 
 __all__ = ["DistractorReachEnv"]
 
@@ -68,7 +69,7 @@ class DistractorReachEnv(gym.Env[NDArray[np.float64], np.int64]):
         d = len(self.state_names)
         self.observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(d,), dtype=np.float64)
         self.action_space = gym.spaces.Discrete(3)
-        self._rng = np.random.default_rng(seed)
+        seed_np_random(self, seed)
         self._state = np.zeros(d)
         self._t = 0
 
@@ -76,14 +77,12 @@ class DistractorReachEnv(gym.Env[NDArray[np.float64], np.int64]):
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[NDArray[np.float64], dict[str, Any]]:
         super().reset(seed=seed)
-        if seed is not None:
-            self._rng = np.random.default_rng(seed)
         s = np.zeros(len(self.state_names))
-        s[0] = self._rng.uniform(-2.0, 2.0)
-        s[1] = self._rng.normal(0.0, 0.5)
-        s[2] = self._rng.normal(0.0, 0.5)
-        s[3] = self.shadow_coef * s[0] + 0.1 * self._rng.normal()
-        s[4:] = self._rng.normal(0.0, 1.0, size=self.n_distractors)
+        s[0] = self.np_random.uniform(-2.0, 2.0)
+        s[1] = self.np_random.normal(0.0, 0.5)
+        s[2] = self.np_random.normal(0.0, 0.5)
+        s[3] = self.shadow_coef * s[0] + 0.1 * self.np_random.normal()
+        s[4:] = self.np_random.normal(0.0, 1.0, size=self.n_distractors)
         self._state = s
         self._t = 0
         return s.copy(), {}
@@ -95,7 +94,7 @@ class DistractorReachEnv(gym.Env[NDArray[np.float64], np.int64]):
         if a not in (0, 1, 2):
             raise ValueError(f"action must be 0, 1 or 2; got {action}")
         s = self._state
-        e = self._rng.normal(size=len(s) + 1)
+        e = self.np_random.normal(size=len(s) + 1)
         x, wind, lamp = s[0], s[1], s[2]
         reward = -((x - 1.0) ** 2) + 0.1 * e[-1]
         nxt = np.empty_like(s)

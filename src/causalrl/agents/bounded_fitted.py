@@ -36,7 +36,8 @@ from typing import Any
 
 import numpy as np
 
-from causalrl.agents.base import BatchAgent
+from causalrl._typing import FloatArray
+from causalrl.agents._feature import FeatureBackupAgent
 from causalrl.agents.dovi import TransitionAssumption
 from causalrl.bounds.functional import FunctionalManskiBounds
 from causalrl.bounds.partial import Interval
@@ -48,14 +49,14 @@ from causalrl.certify.certificate import (
     Kind,
     Provenance,
 )
-from causalrl.estimate.nuisance import Regressor, RidgeRegressor
+from causalrl.estimate.nuisance import Regressor
 from causalrl.exceptions import UnverifiedAssumptionError
-from causalrl.state import FeatureTransition, FloatArray, StateEncoder, unpack_transitions
+from causalrl.state import FeatureTransition, StateEncoder, unpack_transitions
 
 __all__ = ["BoundedFittedQIteration"]
 
 
-class BoundedFittedQIteration(BatchAgent):
+class BoundedFittedQIteration(FeatureBackupAgent):
     """Finite-horizon envelope propagation over encoded features, under Manski reward bounds.
 
     ``encoder`` decides what a state is; ``bounds_model`` supplies the immediate-reward interval at
@@ -74,6 +75,8 @@ class BoundedFittedQIteration(BatchAgent):
     this class exists to prevent.
     """
 
+    _unfit_message = "has no envelope yet; call fit() with transitions first."
+
     def __init__(
         self,
         n_actions: int,
@@ -87,18 +90,12 @@ class BoundedFittedQIteration(BatchAgent):
         allow_heuristic: bool = False,
         seed: int | None = None,
     ) -> None:
-        if n_actions < 1:
-            raise ValueError(f"n_actions={n_actions} must be at least 1")
-        if horizon < 1:
-            raise ValueError(f"horizon={horizon} must be at least 1")
         if transition_assumption not in ("unknown", "unconfounded"):
             raise ValueError(
                 "transition_assumption must be 'unknown' or 'unconfounded', "
                 f"got {transition_assumption!r}"
             )
-        self.n_actions = n_actions
-        self.horizon = horizon
-        self.encoder = encoder
+        super().__init__(n_actions, horizon, encoder, regressor=regressor, seed=seed)
         self.reward_range = (float(reward_range[0]), float(reward_range[1]))
         self.transition_assumption = transition_assumption
         self.allow_heuristic = allow_heuristic
@@ -107,12 +104,8 @@ class BoundedFittedQIteration(BatchAgent):
             if bounds_model is not None
             else FunctionalManskiBounds(n_actions, reward_range=self.reward_range)
         )
-        self._make_regressor = regressor if regressor is not None else RidgeRegressor
-        self._buffer: list[FeatureTransition] = []
         self._lower_cont: dict[tuple[int, int], Regressor] = {}
         self._upper_cont: dict[tuple[int, int], Regressor] = {}
-        self._fitted = False
-        self._rng = np.random.default_rng(seed)
 
     @property
     def is_certified(self) -> bool:
@@ -153,7 +146,7 @@ class BoundedFittedQIteration(BatchAgent):
             )
         batch = unpack_transitions(self._buffer, encoder=self.encoder, n_actions=self.n_actions)
         states, next_states = batch.states, batch.next_states
-        actions, rewards, not_done = batch.actions, batch.rewards, batch.not_done
+        actions, rewards, not_done = batch.action_codes, batch.rewards, batch.not_done
 
         self._bounds_model.fit(states, actions, rewards)
         reward_low_next, reward_high_next = self._bounds_model.bounds(next_states)
@@ -215,7 +208,7 @@ class BoundedFittedQIteration(BatchAgent):
         self._require_fit()
         if not 1 <= step <= self.horizon:
             raise ValueError(f"step={step} must lie in [1, {self.horizon}]")
-        features = np.asarray(self.encoder.encode(observation), dtype=np.float64).reshape(1, -1)
+        features = self._encode_one(observation)
         reward_low, reward_high = self._bounds_model.bounds(features)
         low, high = self._envelope(features, step, reward_low, reward_high)
         return low[0], high[0]
@@ -231,7 +224,7 @@ class BoundedFittedQIteration(BatchAgent):
         """Actions whose upper bound reaches the best lower bound — the survivors.
 
         The feature-space counterpart of
-        :func:`causalrl.agents.primitives.non_dominated_actions`. An action whose whole interval
+        :func:`causalrl.ope.bounds.non_dominated_actions`. An action whose whole interval
         lies below another's floor cannot be optimal at this state and can be dropped before any
         exploration. As in the tabular case, natural Manski bounds are wide and this is often a
         no-op returning every action, which is correct rather than a defect.
@@ -242,58 +235,8 @@ class BoundedFittedQIteration(BatchAgent):
 
     def act(self, observation: dict[str, Any]) -> int:
         """Optimism in the face of confounding: the action with the highest upper bound."""
-        step = min(int(observation.get("t", 0)) + 1, self.horizon)
-        _, high = self.envelope(observation, step)
-        best = float(high.max())
-        winners = [a for a in range(self.n_actions) if float(high[a]) >= best - 1e-12]
-        return int(self._rng.choice(winners))
-
-    def observe_transition(self, state: int, action: int, next_state: int, done: bool) -> None:
-        """Refused: states here are feature vectors, not indices."""
-        raise NotImplementedError(
-            "BoundedFittedQIteration takes feature-typed transitions; the inherited int-typed "
-            "hook cannot express a continuous state. Encode both endpoints and pass "
-            "FeatureTransition objects to fit()."
-        )
-
-    def observe_step(
-        self,
-        observation: dict[str, Any],
-        action: int,
-        reward: float,
-        next_observation: dict[str, Any],
-        done: bool,
-    ) -> None:
-        """Encode both endpoints and buffer the transition.
-
-        See :meth:`causalrl.FittedQIteration.observe_step`.
-        """
-        self._buffer.append(
-            FeatureTransition(
-                state=self.encoder.encode(observation),
-                action=action,
-                reward=float(reward),
-                next_state=self.encoder.encode(next_observation),
-                done=done,
-            )
-        )
-        self._fitted = False
-
-    def buffered_transitions(self) -> tuple[FeatureTransition, ...]:
-        """The transitions observed so far and not yet discarded by a ``fit(transitions=...)``.
-
-        The online buffer is otherwise write-only: a caller driving this agent through
-        :meth:`observe_step` had no way to see what it had actually collected, which makes
-        "did my driver wire the hook up correctly" unanswerable without reaching into a private
-        attribute.
-        """
-        return tuple(self._buffer)
-
-    def _require_fit(self) -> None:
-        if not self._fitted:
-            raise RuntimeError(
-                "BoundedFittedQIteration has no envelope yet; call fit() with transitions first."
-            )
+        _, high = self.envelope(observation, self._step_of(observation))
+        return self._break_tie(high)
 
     def certificate(self) -> Certificate:
         """A ``BOUNDED`` certificate when the transition assumption holds, else ``EMPIRICAL``.

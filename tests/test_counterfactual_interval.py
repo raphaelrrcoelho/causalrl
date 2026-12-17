@@ -2,12 +2,12 @@
 import numpy as np
 import pytest
 
-from causalrl.exceptions import NotIdentifiableError
-from causalrl.graphs.causal_graph import CausalGraph
-from causalrl.identification.counterfactual_bounds import (
+from causalrl.bounds.counterfactual import (
     CounterfactualBound,
     counterfactual_interval,
 )
+from causalrl.exceptions import NotIdentifiableError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.fit import fit_scm
 
 

@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from causalrl.data.trajectory import TrajectoryLog
-from causalrl.protocols import (
+from causalrl.envs.protocols import (
     CausalEnvProtocol,
     DictNoiseLedger,
     NoiseLedger,

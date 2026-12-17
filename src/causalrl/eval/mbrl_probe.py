@@ -1,12 +1,20 @@
-"""M0 kill-gate (b): does an ACTIVE deconfounded agent beat a naive marginal one on a Simpson's-
-paradox bandit — recovering the interventional optimum from confounded logs?
+"""The causal-MBRL probe: does an active deconfounded agent beat a naive marginal one?
 
-Reports each agent's interventional value plus the oracle optimum. The verdict is READ from the
-report (``causal.mean`` vs ``naive.mean``), not asserted here.
+Each experiment fits a causal planner from :mod:`causalrl.agents.backdoor` (or
+:class:`~causalrl.agents.dovi.DOVI`) and a naive marginal agent on the same confounded logs, and
+reports both values plus the oracle optimum. The verdict is READ from the report (``causal.mean``
+vs ``naive.mean``), not asserted here. The function names keep the probe's milestone numbering, the
+order the experiments were run in:
 
-Supersedes the certify-gated attempt (NO-GO: an abstention rule tops out at the behavior policy). An
-active back-door agent has no such ceiling — given an observed admissible adjustment set it
-recovers the true optimum, which a naive marginal agent cannot.
+- :func:`run_m0_kill_gate` -- a Simpson's-paradox bandit, the planner handed the graph;
+- :func:`run_m1_discovery_gate` -- the planner discovers the graph first;
+- :func:`run_m1b_dtr_gate` -- sequential planning on a confounded treatment regime;
+- :func:`run_m2_phase_diagram` -- transport across a covariate shift, swept over two knobs;
+- :func:`run_m3_function_approx_gate` -- a continuous confounder and a learned outcome model.
+
+An abstention rule (certify, else fall back to behavior) tops out at the behavior policy, so it
+cannot answer this question; an active back-door agent has no such ceiling -- given an observed
+admissible adjustment set it recovers the true optimum, which a naive marginal agent cannot.
 """
 
 from __future__ import annotations
@@ -16,14 +24,14 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from causalrl.agents.baselines import NaiveOffline
-from causalrl.agents.dovi import DOVI
-from causalrl.agents.mbrl import (
+from causalrl.agents.backdoor import (
     BackdoorAdjustedAgent,
     DiscoveryBackdoorAgent,
     FunctionApproxBackdoorAgent,
     TransportBackdoorAgent,
 )
+from causalrl.agents.baselines import NaiveOffline
+from causalrl.agents.dovi import DOVI
 from causalrl.data.dataset import ConfoundedTrajectoryDataset, Transition, generate_logs
 from causalrl.envs.suite.continuous_confounded import ContinuousConfoundedBandit
 from causalrl.envs.suite.seq_dtr import SequentialDTREnv
@@ -76,7 +84,7 @@ def run_m1_discovery_gate(
     seeds: Sequence[int] = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
     n: int = 5000,
 ) -> dict[str, BenchmarkEstimate]:
-    """M1: an agent that *learns* the structure (interventional discovery) then adjusts, vs naive.
+    """An agent that *learns* the structure (interventional discovery) then adjusts, vs naive.
 
     Keys: ``discovery`` (discover -> back-door-adjust), ``naive`` (marginal), ``optimal`` (oracle).
     GO iff ``discovery.mean > naive.mean`` (the recovered adjustment set is checked in the tests).
@@ -112,7 +120,7 @@ def run_m1b_dtr_gate(
     horizon: int = 2,
     n_episodes: int = 8000,
 ) -> dict[str, BenchmarkEstimate]:
-    """M1b: deconfounded sequential planning vs naive on the confounded medicine DTR.
+    """Deconfounded sequential planning vs naive on the confounded medicine DTR.
 
     On ``SequentialDTREnv`` (a hidden comorbidity U, a confounded clinician who plays ``a = U``, and
     a foresight gap), the deconfounded value-iteration agent ``DOVI`` (an existing library agent) is
@@ -179,11 +187,11 @@ def run_m2_phase_diagram(
     n: int = 6000,
     mono_tol: float = 0.02,
 ) -> PhaseDiagram:
-    """M2: 2-D phase diagram of the causal-minus-naive post-shift gap over ``gamma`` x ``shift``.
+    """2-D phase diagram of the causal-minus-naive post-shift gap over ``gamma`` x ``shift``.
 
-    Per cell, a :class:`~causalrl.agents.mbrl.TransportBackdoorAgent` (deconfound + transport) and
-    a ``NaiveOffline`` marginal agent are fit on SOURCE logs and evaluated at the TARGET; the gap is
-    ``causal_target - naive_target``. Returns per-cell :class:`BenchmarkEstimate`s keyed by
+    Per cell, a :class:`~causalrl.agents.backdoor.TransportBackdoorAgent` (deconfound + transport)
+    and a ``NaiveOffline`` marginal agent are fit on SOURCE logs and evaluated at the TARGET; the
+    gap is ``causal_target - naive_target``. Returns per-cell :class:`BenchmarkEstimate`s keyed by
     ``(gamma, shift)`` plus the mean-gap grid and whether it is monotone nondecreasing (within
     ``mono_tol``) in each axis -- the "confounding bites where theory predicts" signature.
     """
@@ -247,7 +255,7 @@ def run_m3_function_approx_gate(
     gamma: float = 1.0,
     n: int = 6000,
 ) -> dict[str, BenchmarkEstimate]:
-    """M3: a continuous-confounder function-approximation agent vs naive on a nonlinear reward.
+    """A continuous-confounder function-approximation agent vs naive on a nonlinear reward.
 
     On ``ContinuousConfoundedBandit`` (continuous ``Z ~ Uniform``, a nonlinear arm-1 bump, and
     behavior that over-samples arm 1 near the bump), a ``FunctionApproxBackdoorAgent`` (ridge

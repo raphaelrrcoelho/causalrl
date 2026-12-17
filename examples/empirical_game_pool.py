@@ -7,9 +7,9 @@ shows the two things that go wrong if you forget the table is an estimate.
 
 1. **A certificate off a thin round-robin should not read like a certificate off the game.**
    :class:`~causalrl.magames.EmpiricalGame` keeps each cell's standard error and hands
-   :func:`~causalrl.magames.certify_cce_do` a :class:`~causalrl.magames.PayoffError`; the reported
-   ``value`` is the partial-identification region of the table you measured, while ``ci`` is what
-   also survives the measurement. Ten matches per cell abstains where two hundred certifies.
+   :func:`~causalrl.magames.certify_cce_do` a :class:`~causalrl.magames.PayoffUncertainty`; the
+   reported ``value`` is the partial-identification region of the table you measured, while ``ci``
+   is what also survives the measurement. Ten matches per cell abstains where two hundred certifies.
 
 2. **An equilibrium sitting on the edge of its own action grid has not been found, only capped.**
    :meth:`~causalrl.magames.NoRegretRun.boundary_mass` is the check, and the fix is a wider grid,

@@ -1,9 +1,8 @@
 from typing import Any, ClassVar
 
 import gymnasium as gym
-import numpy as np
 
-from causalrl.envs.base import ConfoundedMDP
+from causalrl.envs.base import ConfoundedMDP, seed_np_random
 
 
 class SequentialMABUCEnv(ConfoundedMDP):
@@ -48,7 +47,7 @@ class SequentialMABUCEnv(ConfoundedMDP):
         self.observation_space = gym.spaces.Dict(
             {"state": gym.spaces.Discrete(self.n_states), "t": gym.spaces.Discrete(horizon + 1)}
         )
-        self._rng = np.random.default_rng(seed)
+        seed_np_random(self, seed)
         self._terminal = horizon * 2
         self._t = 0
         self._c = 0
@@ -64,33 +63,48 @@ class SequentialMABUCEnv(ConfoundedMDP):
         return 0.5 * sum(max(self.do_value(c, 0), self.do_value(c, 1)) for c in (0, 1))
 
     def _draw(self) -> None:
-        self._c = int(self._rng.integers(0, 2))
-        self._u = int(self._rng.integers(0, 2))
+        self._c = int(self.np_random.integers(0, 2))
+        self._u = int(self.np_random.integers(0, 2))
+
+    def _confounders(self) -> dict[str, int]:
+        """The hidden confounders in force at the current decision (redrawn every step here)."""
+        return {"u": self._u}
 
     def reset(  # type: ignore[override]
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[str, int], dict[str, Any]]:
         super().reset(seed=seed)
-        if seed is not None:
-            self._rng = np.random.default_rng(seed)
         self._t = 0
         self._draw()
-        return {"state": self._c, "t": 0}, {}
+        return {"state": self._c, "t": 0}, {"confounders": self._confounders()}
 
     def step(  # type: ignore[override]
         self, action: int
     ) -> tuple[dict[str, int], float, bool, bool, dict[str, Any]]:
         p = self._REWARD_PROB[(self._c, action, self._u)]
-        reward = float(self._rng.random() < p)
+        reward = float(self.np_random.random() < p)
+        info: dict[str, Any] = {"confounders": self._confounders()}  # the ones this reward saw
         self._t += 1
         if self._t >= self.horizon:
-            return {"state": self._terminal, "t": self._t}, reward, True, False, {}
+            return (
+                {"state": self._terminal, "t": self._t},
+                reward,
+                True,
+                False,
+                info,
+            )
         self._draw()
         state = self._t * 2 + self._c
-        return {"state": state, "t": self._t}, reward, False, False, {}
+        return (
+            {"state": state, "t": self._t},
+            reward,
+            False,
+            False,
+            info,
+        )
 
     def behavior_policy(self, observation: dict[str, int]) -> int:
         """Confounded logging: follows the hidden U (plays a = U with prob 0.85)."""
-        if self._rng.random() < self._BEHAVIOR_FOLLOW_U:
+        if self.np_random.random() < self._BEHAVIOR_FOLLOW_U:
             return self._u
         return 1 - self._u

@@ -1,4 +1,4 @@
-"""Columnar ``TrajectoryLog`` (plan §5.4; invariant I5).
+"""Columnar ``TrajectoryLog``.
 
 The canonical long/tidy trajectory schema every estimator consumes. The in-memory core is pure
 NumPy and always importable; Arrow/Parquet IO is lazy behind the optional ``[data]`` extra. A
@@ -22,6 +22,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from causalrl.data.dataset import ConfoundedTrajectoryDataset, Transition
+from causalrl.data.transitions import FactoredTransitions
 
 _COLUMNS = ("entity_id", "episode_id", "t", "kind", "name", "value", "regime", "observed")
 _MISSING = "TrajectoryLog Arrow/Parquet IO requires pyarrow; install the 'causalrl[data]' extra"
@@ -79,7 +80,7 @@ def _parquet() -> tuple[Any, Any]:
 
 
 class TrajectoryLog:
-    """A columnar, long-format trajectory log (§5.4)."""
+    """A columnar, long-format trajectory log."""
 
     def __init__(
         self, columns: Mapping[str, Any], metadata: Mapping[str, Any] | None = None
@@ -179,7 +180,7 @@ class TrajectoryLog:
         return keys, table
 
     def fingerprint(self) -> str:
-        """A stable content hash over the columns and metadata (I8 data-fingerprint)."""
+        """A stable content hash of the columns and metadata (a certificate's data fingerprint)."""
         payload = {
             "entity_id": self._entity_id.tolist(),
             "episode_id": self._episode_id.tolist(),
@@ -194,7 +195,7 @@ class TrajectoryLog:
         blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=_json_default)
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
-    # --- ConfoundedTrajectoryDataset bridge (§5.4; acceptance #4) ---
+    # --- ConfoundedTrajectoryDataset bridge ---
 
     @classmethod
     def from_confounded_dataset(cls, ds: ConfoundedTrajectoryDataset) -> TrajectoryLog:
@@ -249,6 +250,109 @@ class TrajectoryLog:
             transitions,
             n_states=int(self._metadata["n_states"]),
             n_actions=int(self._metadata["n_actions"]),
+        )
+
+    # --- FactoredTransitions bridge ---
+
+    @classmethod
+    def from_transitions(cls, transitions: FactoredTransitions) -> TrajectoryLog:
+        """Lossless bridge in from the columnar transition type.
+
+        One ``(entity_id=0, episode_id, t)`` row-group per transition: an ``obs`` row per state
+        coordinate and one per successor coordinate (named ``next:<name>``), an ``action`` row
+        per action node, the ``reward``, and ``done`` / ``truncated``. The coordinate names and
+        action levels ride in the metadata, so :meth:`to_transitions` rebuilds the same object.
+        """
+        rows: list[dict[str, Any]] = []
+        position: dict[int, int] = {}
+        for i in range(len(transitions)):
+            episode = int(transitions.episode_ids[i])
+            t = position.get(episode, 0)
+            position[episode] = t + 1
+            base: dict[str, Any] = {"entity_id": 0, "episode_id": episode, "t": t}
+            for j, name in enumerate(transitions.state_names):
+                rows.append(
+                    {**base, "kind": "obs", "name": name, "value": transitions.states[i, j]}
+                )
+            if transitions.discrete:
+                action = int(transitions.actions[i])
+                rows.append(
+                    {**base, "kind": "action", "name": transitions.action_names[0], "value": action}
+                )
+            else:
+                for j, name in enumerate(transitions.action_names):
+                    rows.append(
+                        {
+                            **base,
+                            "kind": "action",
+                            "name": name,
+                            "value": float(transitions.actions[i, j]),
+                        }
+                    )
+            rows.append(
+                {**base, "kind": "reward", "name": "reward", "value": float(transitions.rewards[i])}
+            )
+            for j, name in enumerate(transitions.state_names):
+                rows.append(
+                    {
+                        **base,
+                        "kind": "obs",
+                        "name": f"next:{name}",
+                        "value": transitions.next_states[i, j],
+                    }
+                )
+            rows.append(
+                {**base, "kind": "done", "name": "done", "value": bool(transitions.dones[i])}
+            )
+            rows.append(
+                {
+                    **base,
+                    "kind": "done",
+                    "name": "truncated",
+                    "value": bool(transitions.truncated[i]),
+                }
+            )
+        meta: dict[str, Any] = {
+            "source": "FactoredTransitions",
+            "state_names": list(transitions.state_names),
+            "action_names": list(transitions.action_names),
+            "n_actions": transitions.n_actions,
+        }
+        return cls.from_rows(rows, meta)
+
+    def to_transitions(self) -> FactoredTransitions:
+        """Lossless bridge out; requires a log built by :meth:`from_transitions`."""
+        if self._metadata.get("source") != "FactoredTransitions":
+            raise ValueError("log was not built from FactoredTransitions; no transition bridge")
+        state_names = [str(n) for n in self._metadata["state_names"]]
+        action_names = [str(n) for n in self._metadata["action_names"]]
+        n_actions = self._metadata["n_actions"]
+        groups: dict[tuple[int, int, int], dict[str, Any]] = {}
+        for i in range(len(self)):
+            k = (int(self._entity_id[i]), int(self._episode_id[i]), int(self._t[i]))
+            groups.setdefault(k, {})[str(self._name[i])] = self._value[i]
+        keys = sorted(groups)
+        rows = [groups[k] for k in keys]
+        actions: Any
+        if n_actions is not None:
+            actions = np.asarray([int(r[action_names[0]]) for r in rows], dtype=np.int64)
+        else:
+            actions = np.asarray(
+                [[float(r[a]) for a in action_names] for r in rows], dtype=np.float64
+            )
+        return FactoredTransitions(
+            states=np.asarray([[float(r[n]) for n in state_names] for r in rows], dtype=np.float64),
+            actions=actions,
+            rewards=np.asarray([float(r["reward"]) for r in rows], dtype=np.float64),
+            next_states=np.asarray(
+                [[float(r[f"next:{n}"]) for n in state_names] for r in rows], dtype=np.float64
+            ),
+            dones=np.asarray([bool(r["done"]) for r in rows], dtype=bool),
+            truncated=np.asarray([bool(r["truncated"]) for r in rows], dtype=bool),
+            episode_ids=np.asarray([k[1] for k in keys], dtype=np.int64),
+            state_names=tuple(state_names),
+            action_names=tuple(action_names),
+            n_actions=None if n_actions is None else int(n_actions),
         )
 
     # --- Arrow/Parquet IO (lazy; optional [data] extra). value union -> typed sub-columns,
@@ -329,7 +433,7 @@ class TrajectoryLog:
         """Return a copy with rows sorted by ``(entity_id, episode_id, t)`` (stable within a key).
 
         Key-contiguous ordering lets the streaming estimators join a decision's cells with an
-        O(1) carry-over buffer instead of holding the whole log (plan §9).
+        O(1) carry-over buffer instead of holding the whole log.
         """
         n = len(self)
         order = np.lexsort((np.arange(n), self._t, self._episode_id, self._entity_id))
@@ -340,7 +444,7 @@ class TrajectoryLog:
     def iter_parquet_batches(
         cls, path: str | os.PathLike[str], batch_size: int
     ) -> Iterator[TrajectoryLog]:
-        """Stream a Parquet log in row batches without materialising it (plan §9; ``[data]`` extra).
+        """Stream a Parquet log in row batches without materialising it (``[data]`` extra).
 
         Yields one :class:`TrajectoryLog` per Arrow record batch; log-level metadata is not carried
         on the per-batch logs (the streaming estimators consume named value columns, not metadata).

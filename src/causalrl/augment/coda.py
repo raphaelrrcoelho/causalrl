@@ -27,8 +27,9 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
+from causalrl._typing import FloatArray
+from causalrl.data.transitions import FactoredTransitions
 from causalrl.dynamics.graph import REWARD, DynamicsGraph, next_name
-from causalrl.dynamics.transitions import FactoredTransitions, FloatArray
 
 __all__ = ["Component", "coda_augment", "independent_components"]
 

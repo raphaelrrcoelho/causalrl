@@ -1,4 +1,4 @@
-"""Oracle kill gate for fit_scm: does the learned SCM get interventions right?
+"""Oracle gate for fit_scm: does the learned SCM get interventions right?
 
 The baseline is the sharp one. A *complete* DAG on the reversed topological order is saturated, so
 it reproduces the observational distribution exactly — yet it implies different interventions. Any

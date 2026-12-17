@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from causalrl.envs.suite.games import coordination_game, matching_pennies, prisoners_dilemma
-from causalrl.games import pure_nash_equilibria
+from causalrl.magames.game import pure_nash_equilibria
 
 
 def test_canonical_games_recover_textbook_equilibria() -> None:

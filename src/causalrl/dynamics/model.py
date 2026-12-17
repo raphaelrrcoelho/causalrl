@@ -28,8 +28,10 @@ from typing import Literal
 import numpy as np
 from numpy.typing import NDArray
 
+from causalrl._basis import centered_ridge, cosine_basis, cosine_map, one_hot
+from causalrl._typing import FloatArray, IntArray
+from causalrl.data.transitions import FactoredTransitions
 from causalrl.dynamics.graph import REWARD, DynamicsGraph, next_name
-from causalrl.dynamics.transitions import FactoredTransitions, FloatArray, IntArray
 
 __all__ = ["AdditiveNoiseDynamics", "fit_dynamics_model"]
 
@@ -48,8 +50,7 @@ class _Mechanism:
         zs = (z - self.mu) / self.sd
         if self.w is None or self.b is None:
             return zs
-        m = self.w.shape[1]
-        return np.column_stack([zs, math.sqrt(2.0 / m) * np.cos(zs @ self.w + self.b)])
+        return np.column_stack([zs, cosine_map(zs, self.w, self.b)])
 
     def predict(self, z: FloatArray) -> FloatArray:
         if z.shape[1] == 0:
@@ -78,20 +79,11 @@ def _fit_mechanism(
     w: FloatArray | None = None
     b: FloatArray | None = None
     if features == "rff":
-        # Same four-scale frequency cycle as the GCM test (see independence.cosine_features).
-        scales = np.array([0.5, 1.0, 2.0, 4.0])[np.arange(n_features) % 4] / math.sqrt(d)
-        w = rng.normal(size=(d, n_features)) * scales
-        b = rng.uniform(0.0, 2.0 * math.pi, size=n_features)
+        # The same random cosine basis the GCM test regresses on.
+        w, b = cosine_basis(d, n_features, rng)
     proto = _Mechanism(parents, mu, sd, w, b, np.zeros(0), 0.0)
-    phi = proto.features(z)
-    y0 = float(y.mean())
-    phi_mu = phi.mean(axis=0)
-    phic = phi - phi_mu
-    coef: FloatArray = np.asarray(
-        np.linalg.solve(phic.T @ phic + ridge * np.eye(phi.shape[1]), phic.T @ (y - y0)),
-        dtype=np.float64,
-    )
-    return _Mechanism(parents, mu, sd, w, b, coef, y0 - float(phi_mu @ coef))
+    coef, intercept = centered_ridge(proto.features(z), y, ridge)
+    return _Mechanism(parents, mu, sd, w, b, coef, intercept)
 
 
 @dataclass(frozen=True)
@@ -130,10 +122,7 @@ class AdditiveNoiseDynamics:
         for p in parents:
             if self.discrete and p == self.graph.action_names[0]:
                 assert self.n_actions is not None
-                codes = cols[p].astype(np.int64)
-                onehot = np.zeros((n, self.n_actions))
-                onehot[np.arange(n), codes] = 1.0
-                blocks.append(onehot)
+                blocks.append(one_hot(cols[p], self.n_actions))
             else:
                 blocks.append(cols[p][:, None])
         return np.column_stack(blocks) if blocks else np.zeros((n, 0))

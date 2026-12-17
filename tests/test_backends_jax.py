@@ -18,7 +18,7 @@ from causalrl.backends.jax import (
     ipw_value_jax,
     vmap_sample_linear_gaussian,
 )
-from causalrl.backends.streaming import WeightedStreamingRatio
+from causalrl.data.streaming import WeightedStreamingRatio
 
 # Chain X(0) -> Y(1): Y = 2X + eps_y, X = eps_x. adjacency[1, 0] = 1 (0 is a parent of 1).
 _ADJ = np.array([[0.0, 0.0], [1.0, 0.0]])

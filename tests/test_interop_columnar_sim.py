@@ -9,12 +9,12 @@ import pytest
 
 from causalrl.certify.certificate import Certificate
 from causalrl.data.trajectory import TrajectoryLog
-from causalrl.exceptions import CausalInterfaceUnavailableError
-from causalrl.interop.columnar_sim import (
+from causalrl.envs.columnar import (
     ColumnarSimulator,
     check_conformance,
     simulator_from_callables,
 )
+from causalrl.exceptions import CausalInterfaceUnavailableError
 from causalrl.ope.ipw import stream_policy_value
 
 

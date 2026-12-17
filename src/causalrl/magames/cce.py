@@ -1,6 +1,6 @@
 """Coarse-correlated-equilibrium partial identification for finite games (T2 instrument).
 
-For a population of no-regret learners playing a finite :class:`~causalrl.games.CausalGame`,
+For a population of no-regret learners playing a finite :class:`~causalrl.magames.game.CausalGame`,
 time-averaged play approaches the coarse-correlated-equilibrium (CCE) set; an intervention ``do``
 that pins some agents' actions induces the intervened game. Any long-run time-averaged linear
 functional of play therefore lies between the min and max of that functional over the CCE polytope
@@ -15,7 +15,7 @@ horizon instead of assuming it in the limit.
 Two things can stand between the object in hand and the object the theorem is about, and both enter
 the same relaxation. The first is the learners: how far the realized joint sits from the CCE set,
 measured as above. The second is the *table*: a payoff matrix estimated by replaying a strategy
-pool is not the game, and a :class:`PayoffError` (which
+pool is not the game, and a :class:`PayoffUncertainty` (which
 :class:`~causalrl.magames.empirical.EmpiricalGame` computes from its own standard errors) relaxes
 the polytope by the resulting slack in the deviation gains and widens the reported interval by the
 functional's own error. Slack from an unconverged population and slack from a noisy measurement are
@@ -42,6 +42,7 @@ from itertools import product
 
 import numpy as np
 
+from causalrl._typing import FloatArray
 from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Assumption,
@@ -52,13 +53,13 @@ from causalrl.certify.certificate import (
     Provenance,
     Witness,
 )
-from causalrl.games import CausalGame
 from causalrl.graphs import graph_hash
-from causalrl.magames._lp import FloatArray, solve_lp
+from causalrl.magames._lp import solve_lp
+from causalrl.magames.game import CausalGame
 
 __all__ = [
     "CCEPolytope",
-    "PayoffError",
+    "PayoffUncertainty",
     "cce_bounds",
     "cce_polytope",
     "cce_regret",
@@ -72,7 +73,7 @@ Epsilon = float | Mapping[str, float]
 
 
 @dataclass(frozen=True)
-class PayoffError:
+class PayoffUncertainty:
     """How far a *measured* payoff table may be from the game it estimates.
 
     ``utility`` bounds ``|u_hat - u_true|`` for every agent and profile; ``functional`` bounds the
@@ -99,6 +100,10 @@ class PayoffError:
     def exact(self) -> bool:
         """Whether this error is no error at all — the table is exact and licenses everything."""
         return self.utility == 0.0 and self.functional == 0.0
+
+
+#: Deprecated name of :class:`PayoffUncertainty` (it is not an exception); removed in 4.0.
+PayoffError = PayoffUncertainty
 
 
 @dataclass(frozen=True)
@@ -210,7 +215,7 @@ def _relaxed_epsilon(polytope: CCEPolytope, epsilon: Epsilon, slack: float) -> E
 
 
 def _outer_interval(
-    polytope: CCEPolytope, values: FloatArray, epsilon: Epsilon, error: PayoffError
+    polytope: CCEPolytope, values: FloatArray, epsilon: Epsilon, error: PayoffUncertainty
 ) -> Interval:
     """The interval that survives the payoff table being an estimate rather than the game.
 
@@ -282,7 +287,7 @@ def certify_cce_do(
     do: Mapping[str, int] | None = None,
     no_regret: bool = True,
     epsilon: Epsilon | None = None,
-    payoff_error: PayoffError | None = None,
+    payoff_error: PayoffUncertainty | None = None,
     tol: float = 1e-9,
     seed: int = 0,
 ) -> Certificate:
@@ -305,7 +310,7 @@ def certify_cce_do(
     values = _functional_vector(polytope, functional)
     measured_epsilon = epsilon if epsilon is not None else 0.0
     interval, sensitivity = _polytope_bounds(polytope, values, measured_epsilon)
-    error = payoff_error if payoff_error is not None else PayoffError(0.0)
+    error = payoff_error if payoff_error is not None else PayoffUncertainty(0.0)
     outer = interval if error.exact else _outer_interval(polytope, values, measured_epsilon, error)
     width = interval.upper - interval.lower
     reported_width = outer.upper - outer.lower

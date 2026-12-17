@@ -3,9 +3,11 @@ from typing import Any
 import numpy as np
 import torch
 
+from causalrl._torch import private_cpu_rng
+from causalrl.agents._common import state_of
 from causalrl.agents.base import Agent
-from causalrl.agents.primitives import bounds_table
 from causalrl.data.dataset import ConfoundedTrajectoryDataset
+from causalrl.ope.bounds import bounds_table
 
 
 class _QNet(torch.nn.Module):
@@ -36,9 +38,11 @@ class DeepDeconfoundedQ(Agent):
     def __init__(self, n_states: int, n_actions: int, seed: int | None = None) -> None:
         self.n_states = n_states
         self.n_actions = n_actions
-        torch.manual_seed(0 if seed is None else seed)  # type: ignore[reportPrivateImportUsage]
         self._rng = np.random.default_rng(seed)
-        self._q = _QNet(n_states, n_actions)
+        # Initialise on a private stream: the weights are a function of ``seed`` (0 when None, as
+        # before) without reseeding the caller's process-global torch generator.
+        with private_cpu_rng(0 if seed is None else seed):
+            self._q = _QNet(n_states, n_actions)
         self._opt = torch.optim.Adam(self._q.parameters(), lr=1e-2)  # type: ignore[reportPrivateImportUsage]
         self._eps = 0.2
         self._lower = np.zeros((n_states, n_actions))
@@ -62,7 +66,7 @@ class DeepDeconfoundedQ(Agent):
         return x
 
     def act(self, observation: dict[str, Any]) -> int:
-        s = int(observation["state"])
+        s = state_of(observation)
         if self._rng.random() < self._eps:
             return int(self._rng.integers(0, self.n_actions))
         with torch.no_grad():  # type: ignore[reportPrivateImportUsage]
@@ -70,7 +74,7 @@ class DeepDeconfoundedQ(Agent):
         return int(torch.argmax(q).item())  # type: ignore[reportPrivateImportUsage]
 
     def update(self, observation: dict[str, Any], action: int, reward: float) -> None:
-        s = int(observation["state"])
+        s = state_of(observation)
         target = self.clamp_target(s, action, float(reward))
         q = self._q(self._onehot(s))
         pred = q[action]

@@ -1,4 +1,4 @@
-"""Directed graphs that may contain cycles (experimental; plan §11).
+"""Directed graphs that may contain cycles (experimental).
 
 The shipped :class:`causalrl.graphs.CausalGraph` is acyclic by construction. Feedback systems --
 control loops, coupled steady-state models -- are *cyclic* SCMs, so their graphs need a type that

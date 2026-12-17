@@ -30,12 +30,12 @@ graph is given and the question is inverted: which mechanisms moved. No code is 
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
 
+from causalrl._stats import chi2_sf
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -50,29 +50,6 @@ from causalrl.graphs.causal_graph import CausalGraph
 __all__ = ["MechanismShift", "ShiftReport", "localize_mechanism_shift"]
 
 _REGIME_COLUMN = "__regime__"
-
-
-def _normal_sf(z: float) -> float:
-    """``P(Z > z)`` for a standard normal, via :func:`math.erfc`."""
-    return 0.5 * math.erfc(z / math.sqrt(2.0))
-
-
-def _chi2_sf(x: float, df: int) -> float:
-    """Upper tail ``P(chi2_df > x)`` by the Wilson-Hilferty cube-root normal approximation.
-
-    ``(X / k) ** (1/3)`` is close to normal with mean ``1 - 2/(9k)`` and variance ``2/(9k)``. The
-    approximation is accurate to about three decimals over the range that matters for a screening
-    test, and it keeps this module inside the core dependency set (numpy and networkx) rather than
-    pulling in scipy for one tail probability.
-    """
-    if df <= 0:
-        return 1.0
-    if x <= 0.0:
-        return 1.0
-    t = (x / df) ** (1.0 / 3.0)
-    mean = 1.0 - 2.0 / (9.0 * df)
-    sd = math.sqrt(2.0 / (9.0 * df))
-    return min(1.0, max(0.0, _normal_sf((t - mean) / sd)))
 
 
 @dataclass(frozen=True)
@@ -115,6 +92,10 @@ class ShiftReport:
     def invariant(self) -> frozenset[str]:
         """Nodes whose mechanism the data give no reason to think moved."""
         return frozenset(s.node for s in self._shifts if not s.shifted)
+
+    def to_certificate(self) -> Certificate:
+        """Same as :meth:`certificate`; the :class:`~causalrl.certify.SupportsCertificate` hook."""
+        return self.certificate()
 
     def certificate(self) -> Certificate:
         """An ``EMPIRICAL`` certificate: this is a hypothesis test, not an identification result.
@@ -225,7 +206,7 @@ def localize_mechanism_shift(
         else:
             observed_configs = 1
         df = max(1, (_levels(pooled[node]) - 1) * (len(regimes) - 1) * observed_configs)
-        p_value = _chi2_sf(statistic, df)
+        p_value = chi2_sf(statistic, df)
         shifts.append(
             MechanismShift(
                 node=node,

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from causalrl.data.logged import PositivityReport
+from causalrl.data.rollout import iter_steps
 
 
 class RolloutEnv(Protocol):
@@ -131,19 +132,16 @@ def generate_logs(env: RolloutEnv, n_episodes: int, seed: int) -> ConfoundedTraj
     and ``behavior_policy(observation)``. Rewards are recorded as the per-step reward; for
     the finite-horizon envs here the terminal step carries the return.
     """
-    transitions: list[Transition] = []
-    obs, _ = env.reset(seed=seed)
-    for ep in range(n_episodes):
-        if ep > 0:
-            obs, _ = env.reset()
-        done = False
-        while not done:
-            state = int(obs["state"])
-            action = int(env.behavior_policy(obs))
-            next_obs, reward, terminated, truncated, _info = env.step(action)
-            done = bool(terminated or truncated)
-            transitions.append(
-                Transition(state, action, float(reward), int(next_obs["state"]), done)
-            )
-            obs = next_obs
+    transitions = [
+        Transition(
+            int(step.observation["state"]),
+            int(step.action),
+            step.reward,
+            int(step.next_observation["state"]),
+            step.terminated or step.truncated,
+        )
+        for step in iter_steps(
+            env, lambda obs: int(env.behavior_policy(obs)), n_episodes=n_episodes, seed=seed
+        )
+    ]
     return ConfoundedTrajectoryDataset(transitions, n_states=env.n_states, n_actions=env.n_actions)

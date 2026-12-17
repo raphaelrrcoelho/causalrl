@@ -1,11 +1,11 @@
-"""Linear cyclic structural causal models (experimental; plan §11).
+"""Linear cyclic structural causal models (experimental).
 
 A linear cyclic SCM is the fixed-point system ``x = B x + u`` over variables ``x`` with an
 exogenous ``u ~ N(mean, cov)``; ``B[i, j]`` is the structural coefficient of variable ``j`` in the
 equation for variable ``i`` (a directed edge ``j -> i``, cycles and self-loops allowed). Its
 *equilibrium* (reduced form) is ``x = (I - B)^{-1} u`` -- **uniquely** defined iff ``I - B`` is
 invertible. Outside the uniquely-solvable class :meth:`LinearCyclicSCM.solve` returns a typed hedge;
-it never fabricates an arbitrary solution (plan §11, invariant I3).
+it never fabricates an arbitrary solution.
 
 The *contractive* subclass (spectral radius ``rho(B) < 1``) additionally guarantees that the naive
 unrolling ``x_{k+1} = B x_k + u`` converges to that equilibrium -- the property the
@@ -18,13 +18,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
-from numpy.typing import NDArray
 
+from causalrl._typing import FloatArray
 from causalrl.certify.certificate import Hedge
 from causalrl.exceptions import CausalRLError
 from causalrl.experimental.cyclic.graph import CyclicCausalGraph
-
-FloatArray = NDArray[np.float64]
 
 
 class CyclicSolveError(CausalRLError):

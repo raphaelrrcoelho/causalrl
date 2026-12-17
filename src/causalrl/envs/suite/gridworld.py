@@ -1,9 +1,8 @@
 from typing import Any, ClassVar
 
 import gymnasium as gym
-import numpy as np
 
-from causalrl.envs.base import ConfoundedMDP
+from causalrl.envs.base import ConfoundedMDP, seed_np_random
 
 
 class ConfoundedGridworld(ConfoundedMDP):
@@ -32,7 +31,7 @@ class ConfoundedGridworld(ConfoundedMDP):
                 "t": gym.spaces.Discrete(self.horizon + 1),
             }
         )
-        self._rng = np.random.default_rng(seed)
+        seed_np_random(self, seed)
         self._terminal = size * size
         self._row = 0
         self._col = 0
@@ -42,17 +41,19 @@ class ConfoundedGridworld(ConfoundedMDP):
     def _state_index(self) -> int:
         return self._row * self.size + self._col
 
+    def _confounders(self) -> dict[str, int]:
+        """This episode's hidden confounders, reported under ``info["confounders"]``."""
+        return {"u": self._u}
+
     def reset(  # type: ignore[override]
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[str, int], dict[str, Any]]:
         super().reset(seed=seed)
-        if seed is not None:
-            self._rng = np.random.default_rng(seed)
         self._row = 0
         self._col = 0
         self._t = 0
-        self._u = int(self._rng.integers(1, self.size * self.size - 1))
-        return {"state": 0, "t": 0}, {}
+        self._u = int(self.np_random.integers(1, self.size * self.size - 1))
+        return {"state": 0, "t": 0}, {"confounders": self._confounders()}
 
     def step(  # type: ignore[override]
         self, action: int
@@ -68,12 +69,30 @@ class ConfoundedGridworld(ConfoundedMDP):
         self._t += 1
         idx = self._state_index()
         if idx == self._u:
-            return {"state": self._terminal, "t": self._t}, 0.0, True, False, {"hazard": True}
+            return (
+                {"state": self._terminal, "t": self._t},
+                0.0,
+                True,
+                False,
+                {"hazard": True, "confounders": self._confounders()},
+            )
         if self._row == self.size - 1 and self._col == self.size - 1:
-            return {"state": self._terminal, "t": self._t}, 1.0, True, False, {}
+            return (
+                {"state": self._terminal, "t": self._t},
+                1.0,
+                True,
+                False,
+                {"confounders": self._confounders()},
+            )
         if self._t >= self.horizon:
-            return {"state": self._terminal, "t": self._t}, 0.0, True, False, {}
-        return {"state": idx, "t": self._t}, 0.0, False, False, {}
+            return (
+                {"state": self._terminal, "t": self._t},
+                0.0,
+                True,
+                False,
+                {"confounders": self._confounders()},
+            )
+        return {"state": idx, "t": self._t}, 0.0, False, False, {"confounders": self._confounders()}
 
     def behavior_policy(self, observation: dict[str, int]) -> int:
         """Knows the hazard U: biases toward down/right but avoids stepping onto the hazard."""
@@ -88,4 +107,4 @@ class ConfoundedGridworld(ConfoundedMDP):
             if r * self.size + c != self._u:
                 safe.append(a)
         choices = safe or candidates
-        return int(self._rng.choice(choices))
+        return int(self.np_random.choice(choices))

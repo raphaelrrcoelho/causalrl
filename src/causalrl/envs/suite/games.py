@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from causalrl.games import CausalGame, decision_node, utility_node
 from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.magames.game import CausalGame, decision_node, utility_node
 
 _AGENTS = ("row", "col")
 _ACTIONS = {"row": (0, 1), "col": (0, 1)}

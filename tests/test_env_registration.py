@@ -10,6 +10,7 @@ Covers:
 from __future__ import annotations
 
 import gymnasium as gym
+import pytest
 
 
 def test_import_causalrl_triggers_registration() -> None:
@@ -112,3 +113,37 @@ def test_sync_vector_env_direct_construction() -> None:
         assert rewards.shape == (2,)
     finally:
         vec_env.close()
+
+
+@pytest.mark.parametrize(
+    "env_id",
+    [
+        "causalrl/ConfoundedContextualBandit-v0",
+        "causalrl/CounterfactualBandit-v0",
+        "causalrl/MABUC-v0",
+        "causalrl/ConfoundedGridworld-v0",
+        "causalrl/DTR-v0",
+        "causalrl/SequentialDTR-v0",
+        "causalrl/SequentialMABUC-v0",
+        "causalrl/DistractorReach-v0",
+    ],
+)
+def test_every_step_environment_is_registered_and_steps(env_id: str) -> None:
+    env = gym.make(env_id)
+    _, info = env.reset(seed=0)
+    _, _, _, _, step_info = env.step(env.action_space.sample())
+    if env_id != "causalrl/DistractorReach-v0":  # the one suite env with no hidden confounder
+        assert isinstance(info["confounders"], dict) and info["confounders"]
+        assert isinstance(step_info["confounders"], dict) and step_info["confounders"]
+
+
+def test_a_seeded_reset_reproduces_the_episode_through_np_random() -> None:
+    env = gym.make("causalrl/SequentialDTR-v0")
+    first = [env.reset(seed=3)[1]["confounders"]] + [
+        env.step(0)[4]["confounders"] for _ in range(1)
+    ]
+    second = [env.reset(seed=3)[1]["confounders"]] + [
+        env.step(0)[4]["confounders"] for _ in range(1)
+    ]
+    assert first == second
+    assert env.unwrapped.np_random_seed == 3

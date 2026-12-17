@@ -10,9 +10,9 @@ from __future__ import annotations
 import pytest
 
 from causalrl.curriculum import causal_curriculum, curriculum_q_learning
+from causalrl.envs.tabular import TabularMDP, q_learning
 from causalrl.exceptions import CausalGraphError
 from causalrl.graphs.causal_graph import CausalGraph
-from causalrl.shaping import TabularMDP, q_learning
 
 _N = 12  # chain length; long enough that the far goal is hard to reach by chance
 

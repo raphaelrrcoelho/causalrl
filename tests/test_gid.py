@@ -13,12 +13,11 @@ import torch
 from torch import Tensor
 from torch.distributions import Bernoulli, Distribution, Uniform
 
+from causalrl.estimate.discrete import estimate_effect_with_experiments
 from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.id_algorithm import (
-    estimate_effect_with_experiments,
     identify_effect_with_experiments,
-    is_gid_identifiable,
-    is_identifiable_effect,
+    is_identifiable,
 )
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
@@ -48,15 +47,19 @@ def test_gid_without_experiments_matches_id(
     edges: list[tuple[str, str]], bidirected: list[tuple[str, str]], identifiable: bool
 ) -> None:
     graph = CausalGraph(directed_edges=edges, bidirected_edges=bidirected)
-    assert is_gid_identifiable(graph, {"X"}, {"Y"}, []) is identifiable
-    assert is_identifiable_effect(graph, {"X"}, {"Y"}) is identifiable
+    assert is_identifiable(graph, {"X"}, {"Y"}, experiments=[]) is identifiable
+    assert is_identifiable(graph, {"X"}, {"Y"}) is identifiable
 
 
 def test_bow_arc_needs_an_experiment_on_x() -> None:
     graph = CausalGraph(directed_edges=[("X", "Y")], bidirected_edges=[("X", "Y")])
-    assert is_gid_identifiable(graph, {"X"}, {"Y"}, [{"X"}]) is True  # do(X) breaks the hedge
-    assert is_gid_identifiable(graph, {"X"}, {"Y"}, [{"Y"}]) is False  # do(Y) is useless here
-    assert is_gid_identifiable(graph, {"X"}, {"Y"}, []) is False  # observation alone fails
+    assert (
+        is_identifiable(graph, {"X"}, {"Y"}, experiments=[{"X"}]) is True
+    )  # do(X) breaks the hedge
+    assert (
+        is_identifiable(graph, {"X"}, {"Y"}, experiments=[{"Y"}]) is False
+    )  # do(Y) is useless here
+    assert is_identifiable(graph, {"X"}, {"Y"}, experiments=[]) is False  # observation alone fails
 
 
 def test_estimand_references_the_surrogate_experiment() -> None:
@@ -70,8 +73,8 @@ def test_gid_combines_observational_and_experimental_c_factors() -> None:
     # identifiable (the Y1 hedge), but with do(X) the Y1 factor comes from the experiment while the
     # Y2 factor stays observational.
     graph = CausalGraph(directed_edges=[("X", "Y1"), ("X", "Y2")], bidirected_edges=[("X", "Y1")])
-    assert is_gid_identifiable(graph, {"X"}, {"Y1", "Y2"}, []) is False
-    assert is_gid_identifiable(graph, {"X"}, {"Y1", "Y2"}, [{"X"}]) is True
+    assert is_identifiable(graph, {"X"}, {"Y1", "Y2"}, experiments=[]) is False
+    assert is_identifiable(graph, {"X"}, {"Y1", "Y2"}, experiments=[{"X"}]) is True
 
 
 def _bow_scm() -> StructuralCausalModel:
@@ -147,7 +150,7 @@ def test_confounded_mediator_estimate_matches_simulation() -> None:
     graph = CausalGraph(
         directed_edges=[("X", "M"), ("M", "Y")], bidirected_edges=[("X", "Y"), ("M", "Y")]
     )
-    assert is_identifiable_effect(graph, {"X"}, {"Y"}) is False  # not observationally identifiable
+    assert is_identifiable(graph, {"X"}, {"Y"}) is False  # not observationally identifiable
     obs = _cols(scm.see(_N, seed=0), ["X", "M", "Y"])
     experiments = {frozenset({"X"}): _randomized_experiment(scm, "X", ["X", "M", "Y"])}
     for value in (0, 1):
@@ -155,3 +158,20 @@ def test_confounded_mediator_estimate_matches_simulation() -> None:
             graph, {"X"}, {"Y"}, obs, experiments, do={"X": value}
         )[(1,)]
         assert estimate == pytest.approx(_true_do(scm, "X", value), abs=0.03)
+
+
+def test_is_identifiable_takes_names_or_sets_and_the_old_predicates_warn() -> None:
+    import warnings
+
+    from causalrl.identification.id_algorithm import is_gid_identifiable, is_identifiable_effect
+
+    graph = CausalGraph([("X", "Y")], [("X", "Y")])
+    assert is_identifiable(graph, "X", "Y") is is_identifiable(graph, {"X"}, {"Y"}) is False
+    assert is_identifiable(graph, "X", "Y", experiments=[{"X"}]) is True
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        assert is_identifiable_effect(graph, {"X"}, {"Y"}) is False
+        assert is_gid_identifiable(graph, {"X"}, {"Y"}, [{"X"}]) is True
+    messages = [str(w.message) for w in caught if issubclass(w.category, DeprecationWarning)]
+    assert len(messages) == 2 and all("is_identifiable" in m for m in messages)
+    assert all(w.filename == __file__ for w in caught)

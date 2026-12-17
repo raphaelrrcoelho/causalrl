@@ -166,7 +166,7 @@ class CausalEnvWrapper(gym.Wrapper[Any, Any, Any, Any]):
 
         These are the variables that causally determine the immediate reward signal.  Pass
         their names as the ``factor_nodes`` argument of
-        :func:`~causalrl.agents.factored_advantage.factored_advantage`.
+        :func:`~causalrl.agents.cgfa.advantage.factored_advantage`.
 
         Raises
         ------

@@ -1,4 +1,4 @@
-"""Continuous partial-identification bounds: estimated-propensity MSM (plan §7.3).
+"""Continuous partial-identification bounds: estimated-propensity MSM.
 
 An addition over the shipped nominal-propensity MSM kernels (``ope.bounds``):
 

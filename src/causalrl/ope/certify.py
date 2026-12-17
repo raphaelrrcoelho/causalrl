@@ -4,8 +4,8 @@ The end of the off-policy-evaluation pipeline: given confounded logs and the act
 already-trained policy would take on them, :func:`certify_policy` bounds whether its value
 improvement over the logging/behaviour policy survives hidden confounding, and — with ``alpha`` —
 whether it clears the finite-sample downside gate of :func:`causalrl.conformal_action_value`.
-causalrl supplies the causal layer, not a new trainer; :mod:`causalrl.scale` re-exports this
-function for the "train elsewhere (e.g. ``d3rlpy``), certify here" story.
+causalrl supplies the causal layer, not a new trainer: train elsewhere (the d3rlpy bridge is
+:mod:`causalrl.interop.d3rlpy`), certify here.
 """
 
 from __future__ import annotations
@@ -14,10 +14,9 @@ import math
 from collections.abc import Sequence
 from typing import TypeVar
 
+from causalrl.bounds.decision import DecisionCertificate, PolicyValueContrast, certify_estimate
 from causalrl.conformal.core import conformal_action_value
 from causalrl.data.logged import LoggedDecisions
-from causalrl.identification.decision import DecisionCertificate, certify_estimate
-from causalrl.identification.estimate import PolicyValueContrast
 
 __all__ = ["certify_policy"]
 

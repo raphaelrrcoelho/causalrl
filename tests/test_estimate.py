@@ -10,6 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from causalrl._stats import norm_ppf
 from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Certificate,
@@ -17,7 +18,6 @@ from causalrl.certify.certificate import (
     Kind,
     Provenance,
 )
-from causalrl.estimate._stats import norm_ppf
 from causalrl.estimate.compiler import (
     EstimandNotSupportedError,
     certify_effect,

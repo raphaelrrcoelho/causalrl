@@ -45,18 +45,24 @@ from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import numpy as np
 from numpy.typing import NDArray
 
 from causalrl.bounds.partial import Interval
-from causalrl.identification.id_algorithm import is_transportable_effect
-from causalrl.transport.formula import (
-    SelectionDiagram,
-    TransportFormula,
-    transport_formula,
+from causalrl.certify.certificate import (
+    Assumption,
+    Certificate,
+    EstimandSpec,
+    Hedge,
+    Kind,
+    Provenance,
+    Witness,
 )
+from causalrl.transport.diagram import SelectionDiagram
+from causalrl.transport.formula import TransportFormula, transport_formula
+from causalrl.transport.identify import is_transportable_effect
 
 __all__ = [
     "TransportRegretCertificate",
@@ -108,6 +114,11 @@ class TransportRegretCertificate:
     value_range: tuple[float, float]
     regret_bound: Interval
 
+    @property
+    def certified(self) -> bool:
+        """Whether the effect transports with zero transfer regret (no hedge on the certificate)."""
+        return self.transportable and self.regret_bound == Interval(0.0, 0.0)
+
     def is_vacuous(self, *, frac: float = 0.9) -> bool:
         """Whether the bound is vacuous: its width >= ``frac`` of the trivial value span."""
         v_min, v_max = self.value_range
@@ -116,6 +127,49 @@ class TransportRegretCertificate:
             return True
         width = self.regret_bound.upper - self.regret_bound.lower
         return width >= frac * span
+
+    def to_certificate(self) -> Certificate:
+        """This bound as a unified :class:`~causalrl.certify.Certificate` (a ``BOUNDED`` view)."""
+        witness_vars = sorted(self.non_transportable_witness)
+        zero_regret = self.certified
+        if zero_regret:
+            claim = "queried effect transports with zero transfer regret"
+        elif self.transportable:
+            claim = "queried effect transports with bounded transfer regret"
+        else:
+            claim = "queried effect is not transportable; regret bounded by policy value range"
+        detail: dict[str, Any] = {
+            "formula": None if self.formula is None else str(self.formula),
+            "non_transportable_witness": witness_vars,
+        }
+        hedge_detail: dict[str, Any] = {
+            "non_transportable_witness": witness_vars,
+            "regret_upper": self.regret_bound.upper,
+            "decision_dependence": self.decision_dependence,
+        }
+        return Certificate(
+            claim=claim,
+            estimand=EstimandSpec(query="transport", target="mean"),
+            kind=Kind.BOUNDED,
+            value=self.regret_bound,
+            alpha=None,
+            assumptions=(
+                Assumption(
+                    "selection-nodes-S",
+                    {"witness": witness_vars, "reweight_required": self.reweight_required},
+                ),
+            ),
+            method="transport_regret_certificate",
+            witness=Witness("transport-formula", detail),
+            hedge=(
+                None
+                if zero_regret
+                else Hedge(
+                    "transfer-regret" if self.transportable else "non-transportable", hedge_detail
+                )
+            ),
+            provenance=Provenance.create(),
+        )
 
 
 def decision_flip_rate(
@@ -150,7 +204,7 @@ def decision_abstain_mask(
 
     Fires on ``unit`` iff ``greedy(unit, w0) != greedy(unit, w1)``. This is the per-unit
     decision-flip rule — by construction it recovers the truly-confused set when "confused" is
-    defined as the same single-decision flip (the mechanistic guarantee the G1 gate's M4 pins).
+    defined as the same single-decision flip.
     A behaviour-invariant policy has an (almost) empty mask. Distinct from
     :func:`decision_flip_rate`'s trajectory-divergence ``mu`` that scales the regret bound.
     """

@@ -23,12 +23,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, NamedTuple, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, NamedTuple, Protocol, cast, runtime_checkable
 
 import numpy as np
 from numpy.typing import NDArray
 
-FloatArray = NDArray[np.float64]
+from causalrl._typing import FloatArray
+
+if TYPE_CHECKING:
+    from causalrl.data.transitions import FactoredTransitions
 
 __all__ = [
     "FeatureTransition",
@@ -37,7 +40,7 @@ __all__ = [
     "OneHotEncoder",
     "RBFEncoder",
     "StateEncoder",
-    "TransitionBatch",
+    "VectorEncoder",
     "encode_batch",
     "unpack_transitions",
 ]
@@ -103,6 +106,33 @@ class IdentityEncoder:
 
     def encode(self, observation: Mapping[str, Any]) -> FloatArray:
         return np.array([float(observation[key]) for key in self.keys], dtype=np.float64)
+
+
+class VectorEncoder:
+    """Pass a vector observation through as its feature vector.
+
+    For a Gymnasium env with a ``Box`` observation, whose observations are arrays rather than
+    dicts: :meth:`encode` flattens the array (or ``observation[key]`` when ``key`` is given, for a
+    dict that carries the vector under one entry) and checks its length against ``dim``. With it the
+    feature-space agents -- :class:`~causalrl.agents.fitted.FittedQIteration`,
+    :class:`~causalrl.agents.bounded_fitted.BoundedFittedQIteration` -- run on array observations,
+    and :class:`RBFEncoder` can expand one.
+    """
+
+    def __init__(self, dim: int, *, key: str | None = None) -> None:
+        if dim < 1:
+            raise ValueError(f"dim={dim} must be at least 1")
+        self.dim = dim
+        self.key = key
+
+    def encode(self, observation: object) -> FloatArray:
+        raw = (
+            cast(Mapping[str, Any], observation)[self.key] if self.key is not None else observation
+        )
+        vector = np.asarray(raw, dtype=np.float64).reshape(-1)
+        if vector.shape != (self.dim,):
+            raise ValueError(f"expected a {self.dim}-dimensional observation; got {vector.shape}")
+        return vector
 
 
 class RBFEncoder:
@@ -178,12 +208,9 @@ class FeatureTransition:
         object.__setattr__(self, "next_state", next_state)
 
 
-class TransitionBatch(NamedTuple):
-    """A sequence of :class:`FeatureTransition` unpacked into aligned column arrays.
-
-    ``not_done`` is ``1.0`` for a transition that continues and ``0.0`` for one that ends the
-    episode, so a backup can multiply a continuation value by it instead of branching.
-    """
+class _TransitionBatch(NamedTuple):
+    """Deprecated: :func:`unpack_transitions` returns a
+    :class:`~causalrl.data.transitions.FactoredTransitions` (same columns, plus ``dones``)."""
 
     states: FloatArray
     next_states: FloatArray
@@ -194,14 +221,16 @@ class TransitionBatch(NamedTuple):
 
 def unpack_transitions(
     transitions: Sequence[FeatureTransition], *, encoder: StateEncoder, n_actions: int
-) -> TransitionBatch:
+) -> FactoredTransitions:
     """Validate a batch of feature transitions against ``encoder`` / ``n_actions`` and columnise it.
 
     Every feature-space agent needs the same three checks before it can do anything — non-empty,
     features that came from *this* encoder, and actions inside the declared range — and the same
-    five columns afterwards. Sharing them keeps the error messages identical across agents, which
-    matters more than the lines saved: two hand-written copies drift apart silently, and the reader
-    cannot tell whether a wording difference is meaningful.
+    columns afterwards -- a :class:`~causalrl.data.transitions.FactoredTransitions`, whose
+    ``not_done`` a backup multiplies its continuation value by. Sharing them keeps the error
+    messages identical across agents, which matters more than the lines saved: two hand-written
+    copies drift apart silently, and the reader cannot tell whether a wording difference is
+    meaningful.
     """
     if not transitions:
         raise ValueError(
@@ -210,7 +239,6 @@ def unpack_transitions(
             "learned something."
         )
     states = np.stack([t.state for t in transitions])
-    next_states = np.stack([t.next_state for t in transitions])
     if states.shape[1] != encoder.dim:
         raise ValueError(
             f"transitions carry {states.shape[1]}-dimensional features but the encoder produces "
@@ -222,10 +250,21 @@ def unpack_transitions(
             f"transitions contain action(s) outside [0, {n_actions}): observed range "
             f"[{int(actions.min())}, {int(actions.max())}]"
         )
-    return TransitionBatch(
-        states=states,
-        next_states=next_states,
-        actions=actions,
-        rewards=np.array([t.reward for t in transitions], dtype=np.float64),
-        not_done=np.array([not t.done for t in transitions], dtype=np.float64),
-    )
+    from causalrl.data.transitions import FactoredTransitions  # imports this module
+
+    return FactoredTransitions.from_feature_transitions(transitions, n_actions=n_actions)
+
+
+def __getattr__(name: str) -> object:
+    if name == "TransitionBatch":
+        import warnings
+
+        warnings.warn(
+            "causalrl.state.TransitionBatch is deprecated and is removed in 4.0: "
+            "unpack_transitions returns a causalrl.data.transitions.FactoredTransitions, with the "
+            "same states/next_states/actions/rewards/not_done columns.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return _TransitionBatch
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

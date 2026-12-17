@@ -1,6 +1,17 @@
+"""Graphical criteria: back-door admissibility and the parent adjustment set.
+
+:func:`is_identifiable` lives in :mod:`causalrl.identification.id_algorithm` and is imported back
+here, its home until 3.1.
+"""
+
+from __future__ import annotations
+
 from causalrl.exceptions import NotIdentifiableError
 from causalrl.graphs.causal_graph import CausalGraph
-from causalrl.identification.id_algorithm import is_identifiable_effect
+from causalrl.graphs.separation import d_separated
+from causalrl.identification.id_algorithm import is_identifiable
+
+__all__ = ["backdoor_adjustment_set", "is_backdoor_admissible", "is_identifiable"]
 
 
 def backdoor_adjustment_set(graph: CausalGraph, treatment: str, outcome: str) -> set[str]:
@@ -20,14 +31,14 @@ def backdoor_adjustment_set(graph: CausalGraph, treatment: str, outcome: str) ->
     return parents
 
 
-def is_identifiable(graph: CausalGraph, treatment: str, outcome: str) -> bool:
-    """Whether ``P(outcome | do(treatment))`` is identifiable from observational data.
-
-    Delegates to the sound and complete ID algorithm
-    (:func:`causalrl.identification.id_algorithm.is_identifiable_effect`), so it returns a definite
-    boolean for any ADMG — including front-door-style cases the earlier scoped heuristic could only
-    report as unknown. For the estimand itself, see
-    :func:`~causalrl.identification.id_algorithm.identify_effect` and
-    :func:`~causalrl.identification.id_algorithm.estimate_effect`.
-    """
-    return is_identifiable_effect(graph, {treatment}, {outcome})
+def is_backdoor_admissible(graph: CausalGraph, treatment: str, outcome: str, z: set[str]) -> bool:
+    """Back-door criterion: `z` has no descendant of `treatment` and blocks every back-door path
+    (``treatment ⊥ outcome | z`` in the graph with `treatment`'s outgoing edges removed)."""
+    if z & graph.descendants(treatment):
+        return False
+    underline = CausalGraph(
+        [(u, v) for u, v in graph.directed_edges if u != treatment],
+        graph.bidirected_edges,
+        nodes=graph.nodes,
+    )
+    return d_separated(underline, {treatment}, {outcome}, z)

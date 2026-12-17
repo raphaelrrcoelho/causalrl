@@ -33,3 +33,26 @@ class CausalInterfaceUnavailableError(CausalRLError):
     them (e.g. wrapping a :class:`~causalrl.envs.base.ConfoundedMDP` that carries
     ``scm=None``, or without passing a ``reward_node``).
     """
+
+
+class EstimandNotSupportedError(CausalRLError):
+    """The effect is identifiable, but not by the back-door adjustment the estimators implement.
+
+    For example, it needs front-door or general ID. Raised by
+    :func:`~causalrl.estimate.compile_estimand`; certifiers turn it into an honest hedge rather
+    than an incorrect estimate.
+    """
+
+
+class KindNotLicensedError(CausalRLError, TypeError):
+    """A stronger equilibrium ``Kind`` is requested than the learner topology licenses.
+
+    Also a :class:`TypeError`, which it was before it joined the :class:`CausalRLError` hierarchy.
+    """
+
+
+class LowFidelityError(CausalRLError, ValueError):
+    """A mechanism a counterfactual must imagine fits the held-out data too poorly to trust.
+
+    Also a :class:`ValueError`, which it was before it joined the :class:`CausalRLError` hierarchy.
+    """

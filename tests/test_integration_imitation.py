@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from causalrl.agents.base import Agent
+from causalrl.agents.imitation import BehavioralCloning, CausalImitator
 from causalrl.envs.suite.imitation import ImitationEnv, expert_policy, generate_demonstrations
-from causalrl.imitation import BehavioralCloning, CausalImitator
 
 
 def _deploy(agent: Agent, seed0: int, n: int = 4000) -> float:

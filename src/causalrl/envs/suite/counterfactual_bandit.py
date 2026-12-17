@@ -71,6 +71,10 @@ class CounterfactualBanditEnv(CausalEnv):
     def _draw_confounder(self) -> None:
         self._u = int(torch.randint(0, _N_ARMS, (1,), generator=self._rng).item())  # type: ignore[reportPrivateImportUsage]
 
+    def _confounders(self) -> dict[str, int]:
+        """This episode's hidden confounders, reported under ``info["confounders"]``."""
+        return {"u": self._u}
+
     def reset(  # type: ignore[override]
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[str, int], dict[str, Any]]:
@@ -78,14 +82,20 @@ class CounterfactualBanditEnv(CausalEnv):
         if seed is not None:
             self._rng.manual_seed(seed)
         self._draw_confounder()
-        return {"intuition": self._u}, {}
+        return {"intuition": self._u}, {"confounders": self._confounders()}
 
     def step(  # type: ignore[override]
         self, action: int
     ) -> tuple[dict[str, int], float, bool, bool, dict[str, Any]]:
         p = _P_WIN if action == self._u else _P_LOSE
         reward = float(torch.rand(1, generator=self._rng).item() < p)  # type: ignore[reportPrivateImportUsage]
-        return {"intuition": self._u}, reward, True, False, {"u": self._u}
+        return (
+            {"intuition": self._u},
+            reward,
+            True,
+            False,
+            {"u": self._u, "confounders": self._confounders()},
+        )
 
 
 def make_counterfactual_bandit_env(seed: int | None = None) -> CounterfactualBanditEnv:

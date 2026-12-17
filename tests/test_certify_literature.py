@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from causalrl import certify_estimate, ipw_sensitivity_bounds
-from causalrl.identification.estimate import PolicyValueContrast
+from causalrl.bounds.decision import PolicyValueContrast
 
 
 def test_ipw_msm_collapses_to_ipw_point_at_gamma_one():

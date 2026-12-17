@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from causalrl.agents.mbrl import GFormulaBackdoorAgent
+from causalrl.agents.backdoor import GFormulaBackdoorAgent
 
 
 def _confounded_continuous(seed: int, tau: float = 2.0) -> tuple[dict[str, np.ndarray], float]:

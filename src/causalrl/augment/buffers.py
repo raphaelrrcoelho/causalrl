@@ -22,7 +22,7 @@ from typing import Any
 
 import numpy as np
 
-from causalrl.dynamics.transitions import FactoredTransitions
+from causalrl.data.transitions import FactoredTransitions
 
 __all__ = ["add_to_replay_buffer", "to_arrays"]
 

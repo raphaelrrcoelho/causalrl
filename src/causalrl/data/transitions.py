@@ -1,6 +1,11 @@
 """Factored transitions: logged ``(s, a, r, s')`` with named state and action coordinates.
 
-Everything in :mod:`causalrl.dynamics` reads this one type. A factored-MDP method needs to know
+The library's columnar transition type. Everything in :mod:`causalrl.dynamics` and
+:mod:`causalrl.augment` reads it, the fitted backups (:mod:`causalrl.agents.fitted`) fit on it,
+and it converts losslessly to and from the tabular
+:class:`~causalrl.data.dataset.ConfoundedTrajectoryDataset`, lists of
+:class:`~causalrl.state.FeatureTransition` and the long-format
+:class:`~causalrl.data.trajectory.TrajectoryLog`. A factored-MDP method needs to know
 which *coordinate* of the state is which -- the dynamics graph has an edge per coordinate pair --
 so it cannot work on an opaque observation, and it needs the action as a separate input rather
 than baked into a state index. :class:`FactoredTransitions` is the smallest type that carries both.
@@ -20,10 +25,13 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["FactoredTransitions", "collect_transitions"]
+from causalrl._basis import one_hot
+from causalrl._typing import FloatArray, IntArray
+from causalrl.data.dataset import ConfoundedTrajectoryDataset, Transition
+from causalrl.data.rollout import iter_steps
+from causalrl.state import FeatureTransition
 
-FloatArray = NDArray[np.float64]
-IntArray = NDArray[np.int64]
+__all__ = ["FactoredTransitions", "collect_transitions"]
 
 
 def _default_names(prefix: str, k: int) -> tuple[str, ...]:
@@ -36,8 +44,11 @@ class FactoredTransitions:
 
     ``states`` and ``next_states`` are ``(n, d_s)``. ``actions`` is ``(n,)`` integers (discrete,
     ``n_actions`` levels) or ``(n, d_a)`` floats (continuous). ``rewards`` is ``(n,)``. ``dones``
-    marks transitions that end an episode; nothing here bootstraps through them, but augmentation
-    must carry them along so a downstream learner does not.
+    marks transitions that *terminate* an episode (an absorbing state: no value beyond it);
+    ``truncated`` marks ones cut off by a time limit (the successor still has value, but the next
+    row starts a new episode). Nothing here bootstraps through either, but augmentation must carry
+    them along so a downstream learner does not. ``episode_ids`` numbers the episodes; omitted, it
+    is derived by starting a new episode after every terminated or truncated row.
     """
 
     states: FloatArray
@@ -48,6 +59,8 @@ class FactoredTransitions:
     state_names: tuple[str, ...] = ()
     action_names: tuple[str, ...] = ()
     n_actions: int | None = None
+    truncated: NDArray[np.bool_] = field(default_factory=lambda: np.zeros(0, dtype=bool))
+    episode_ids: IntArray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))
 
     def __post_init__(self) -> None:
         states = np.asarray(self.states, dtype=np.float64)
@@ -103,6 +116,19 @@ class FactoredTransitions:
             dones = np.zeros(n, dtype=bool)
         if dones.shape != (n,):
             raise ValueError(f"dones must have shape ({n},); got {dones.shape}")
+        truncated = np.asarray(self.truncated, dtype=bool).reshape(-1)
+        if truncated.size == 0:
+            truncated = np.zeros(n, dtype=bool)
+        if truncated.shape != (n,):
+            raise ValueError(f"truncated must have shape ({n},); got {truncated.shape}")
+        episode_ids = np.asarray(self.episode_ids, dtype=np.int64).reshape(-1)
+        if episode_ids.size == 0:
+            ends = (dones | truncated).astype(np.int64)
+            episode_ids = (
+                np.concatenate([[0], np.cumsum(ends)[:-1]]).astype(np.int64) if n else ends
+            )
+        if episode_ids.shape != (n,):
+            raise ValueError(f"episode_ids must have shape ({n},); got {episode_ids.shape}")
 
         state_names = self.state_names or _default_names("s", d_s)
         if len(state_names) != d_s:
@@ -120,6 +146,8 @@ class FactoredTransitions:
         object.__setattr__(self, "rewards", rewards)
         object.__setattr__(self, "actions", actions)
         object.__setattr__(self, "dones", dones)
+        object.__setattr__(self, "truncated", truncated)
+        object.__setattr__(self, "episode_ids", episode_ids)
         object.__setattr__(self, "state_names", tuple(state_names))
         object.__setattr__(self, "action_names", tuple(action_names))
         object.__setattr__(self, "n_actions", n_actions)
@@ -138,6 +166,21 @@ class FactoredTransitions:
     def state_dim(self) -> int:
         return int(self.states.shape[1])
 
+    @property
+    def action_codes(self) -> IntArray:
+        """The discrete action column as integers; raises for continuous actions."""
+        if not self.discrete:
+            raise ValueError("these transitions have continuous actions, not integer codes")
+        return np.asarray(self.actions, dtype=np.int64)
+
+    @property
+    def not_done(self) -> FloatArray:
+        """``1.0`` where the successor carries future value, ``0.0`` at a terminal transition.
+
+        A truncated row is *not* terminal: a backup multiplies its continuation value by this.
+        """
+        return (~self.dones).astype(np.float64)
+
     def action_design(self, actions: IntArray | FloatArray | None = None) -> FloatArray:
         """The action columns as regression inputs: one-hot for discrete, raw for continuous.
 
@@ -147,10 +190,7 @@ class FactoredTransitions:
         a = self.actions if actions is None else actions
         if self.discrete:
             assert self.n_actions is not None
-            codes = np.asarray(a, dtype=np.int64).reshape(-1)
-            out = np.zeros((codes.size, self.n_actions), dtype=np.float64)
-            out[np.arange(codes.size), codes] = 1.0
-            return out
+            return one_hot(a, self.n_actions)
         arr = np.asarray(a, dtype=np.float64)
         return arr[:, None] if arr.ndim == 1 else arr
 
@@ -165,6 +205,8 @@ class FactoredTransitions:
             state_names=self.state_names,
             action_names=self.action_names,
             n_actions=self.n_actions,
+            truncated=self.truncated[index],
+            episode_ids=self.episode_ids[index],
         )
 
     def concat(self, other: FactoredTransitions) -> FactoredTransitions:
@@ -189,7 +231,94 @@ class FactoredTransitions:
             state_names=self.state_names,
             action_names=self.action_names,
             n_actions=self.n_actions,
+            truncated=np.concatenate([self.truncated, other.truncated]),
+            # ``other``'s episodes are numbered after ``self``'s, so none is merged across the seam.
+            episode_ids=np.concatenate(
+                [
+                    self.episode_ids,
+                    other.episode_ids + (int(self.episode_ids.max()) + 1 if len(self) else 0),
+                ]
+            ),
         )
+
+    # ------------------------------------------------------------------ conversions
+
+    @classmethod
+    def from_dataset(cls, dataset: ConfoundedTrajectoryDataset) -> FactoredTransitions:
+        """The tabular log as one ``"state"`` coordinate holding the state index.
+
+        Exact: :meth:`to_dataset` returns the same transitions and ``n_states``.
+        """
+        rows = dataset.transitions
+        return cls(
+            states=np.asarray([[t.state] for t in rows], dtype=np.float64).reshape(-1, 1),
+            actions=np.asarray([t.action for t in rows], dtype=np.int64),
+            rewards=np.asarray([t.reward for t in rows], dtype=np.float64),
+            next_states=np.asarray([[t.next_state] for t in rows], dtype=np.float64).reshape(-1, 1),
+            dones=np.asarray([t.done for t in rows], dtype=bool),
+            state_names=("state",),
+            n_actions=dataset.n_actions,
+        )
+
+    def to_dataset(self, n_states: int) -> ConfoundedTrajectoryDataset:
+        """The tabular log, for transitions whose one state coordinate is an integer state index.
+
+        A truncated row keeps ``done=False``: the tabular log has no truncation flag, and marking
+        it terminal would tell a backup the successor is worthless.
+        """
+        if not self.discrete or self.state_dim != 1:
+            raise ValueError(
+                "to_dataset needs discrete actions and exactly one state coordinate (the index); "
+                f"got state_dim={self.state_dim}, discrete={self.discrete}"
+            )
+        assert self.n_actions is not None
+        states = self.states[:, 0]
+        nexts = self.next_states[:, 0]
+        if not (np.all(states == np.round(states)) and np.all(nexts == np.round(nexts))):
+            raise ValueError("to_dataset needs integer state indices in the state coordinate")
+        transitions = [
+            Transition(int(s), int(a), float(r), int(s2), bool(d))
+            for s, a, r, s2, d in zip(
+                states, self.actions, self.rewards, nexts, self.dones, strict=True
+            )
+        ]
+        return ConfoundedTrajectoryDataset(transitions, n_states=n_states, n_actions=self.n_actions)
+
+    @classmethod
+    def from_feature_transitions(
+        cls,
+        transitions: Sequence[FeatureTransition],
+        *,
+        n_actions: int | None = None,
+        state_names: Sequence[str] = (),
+    ) -> FactoredTransitions:
+        """Columnise feature-typed transitions (the fitted backups' input)."""
+        if not transitions:
+            raise ValueError("no transitions supplied")
+        return cls(
+            states=np.stack([t.state for t in transitions]),
+            actions=np.asarray([t.action for t in transitions], dtype=np.int64),
+            rewards=np.asarray([t.reward for t in transitions], dtype=np.float64),
+            next_states=np.stack([t.next_state for t in transitions]),
+            dones=np.asarray([t.done for t in transitions], dtype=bool),
+            state_names=tuple(state_names),
+            n_actions=n_actions,
+        )
+
+    def to_feature_transitions(self) -> list[FeatureTransition]:
+        """One :class:`~causalrl.state.FeatureTransition` per row (discrete actions only)."""
+        if not self.discrete:
+            raise ValueError("FeatureTransition carries an integer action; these are continuous")
+        return [
+            FeatureTransition(
+                state=self.states[i],
+                action=int(self.actions[i]),
+                reward=float(self.rewards[i]),
+                next_state=self.next_states[i],
+                done=bool(self.dones[i]),
+            )
+            for i in range(len(self))
+        ]
 
 
 def collect_transitions(
@@ -213,35 +342,28 @@ def collect_transitions(
         raise ValueError("n must be positive")
     action_space = env.action_space
     action_space.seed(seed)
-    obs, _ = env.reset(seed=seed)
-    states: list[FloatArray] = []
-    nexts: list[FloatArray] = []
-    actions: list[Any] = []
-    rewards: list[float] = []
-    dones: list[bool] = []
-    for _ in range(n):
-        x = np.asarray(obs, dtype=np.float64).reshape(-1)
-        action = action_space.sample() if policy is None else policy(x)
-        obs, reward, terminated, truncated, _ = env.step(action)
-        states.append(x)
-        nexts.append(np.asarray(obs, dtype=np.float64).reshape(-1))
-        actions.append(action)
-        rewards.append(float(reward))
-        dones.append(bool(terminated))
-        if terminated or truncated:
-            obs, _ = env.reset()
+
+    def act(observation: Any) -> Any:
+        x = np.asarray(observation, dtype=np.float64).reshape(-1)
+        return action_space.sample() if policy is None else policy(x)
+
+    steps = list(iter_steps(env, act, n_steps=n, seed=seed))
     discrete = hasattr(action_space, "n")
+    actions = [step.action for step in steps]
     action_array: IntArray | FloatArray
     if discrete:
         action_array = np.asarray(actions, dtype=np.int64)
     else:
         action_array = np.asarray(actions, dtype=np.float64).reshape(n, -1)
     return FactoredTransitions(
-        states=np.stack(states),
+        states=np.stack([np.asarray(s.observation, dtype=np.float64).reshape(-1) for s in steps]),
         actions=action_array,
-        rewards=np.asarray(rewards),
-        next_states=np.stack(nexts),
-        dones=np.asarray(dones),
+        rewards=np.asarray([s.reward for s in steps]),
+        next_states=np.stack(
+            [np.asarray(s.next_observation, dtype=np.float64).reshape(-1) for s in steps]
+        ),
+        dones=np.asarray([s.terminated for s in steps]),
+        truncated=np.asarray([s.truncated and not s.terminated for s in steps]),
         state_names=tuple(state_names),
         action_names=tuple(action_names),
         n_actions=int(action_space.n) if discrete else None,

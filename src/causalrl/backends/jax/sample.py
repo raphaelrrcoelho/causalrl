@@ -1,5 +1,5 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownParameterType=false
-"""Vmapped linear-Gaussian SCM sampling and batched interventions on JAX (plan §9).
+"""Vmapped linear-Gaussian SCM sampling and batched interventions on JAX.
 
 A linear-Gaussian SCM is the canonical vectorisable structural model: each node is
 ``V_i = bias_i + Σ_j coeff_ij · V_j + noise_scale_i · ε_i`` evaluated in topological order.
@@ -15,11 +15,9 @@ from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 
+from causalrl._typing import FloatArray
 from causalrl.backends.jax import require_jax
-
-FloatArray = NDArray[np.float64]
 
 
 def _toposort(adjacency: FloatArray) -> list[int]:
@@ -103,7 +101,7 @@ def batched_do_linear_gaussian(
 
     Clamps node ``target`` to each grid value (an atomic intervention), samples ``n`` draws sharing
     one noise tensor, and returns the ``(len(grid),)`` array of outcome means — the batched-``do``
-    over an intervention grid from plan §9. Deterministic in ``seed``.
+    over an intervention grid. Deterministic in ``seed``.
     """
     jax, _ = require_jax()
     weight, b, s, jnp, order = _prepare(adjacency, coeff, bias, noise_scale)

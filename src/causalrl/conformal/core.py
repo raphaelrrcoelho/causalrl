@@ -1,4 +1,4 @@
-"""Split / weighted conformal prediction intervals (plan §7.4).
+"""Split / weighted conformal prediction intervals.
 
 Distribution-free finite-sample coverage: given exchangeable calibration nonconformity scores, the
 conformal quantile yields an interval whose marginal coverage is at least ``1 - alpha``. Provided:

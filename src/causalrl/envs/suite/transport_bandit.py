@@ -1,4 +1,4 @@
-"""Transportable confounded bandit: the M2 phase-diagram substrate, with two orthogonal knobs.
+"""Transportable confounded bandit: a phase-diagram substrate, with two orthogonal knobs.
 
 The failure modes of correlational RL are put on **separate variables** so a 2-D phase diagram over
 (confounding strength Gamma) x (covariate-shift magnitude) does not entangle them:

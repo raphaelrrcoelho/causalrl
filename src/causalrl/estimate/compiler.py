@@ -1,14 +1,14 @@
-"""Estimand compiler + ``certify_effect`` front door (§7.2).
+"""Estimand compiler + ``certify_effect`` front door.
 
 Turns a graph query ``P(outcome | do(treatment))`` into an estimator plan by consuming the shipped
 identification machinery, then estimates it and returns a unified :class:`Certificate`:
 
-* not identifiable -> ``NotIdentifiableError`` caught, hedged certificate (I3; acceptance d)
+* not identifiable -> ``NotIdentifiableError`` caught, hedged certificate
 * identified but not by parent adjustment (front-door / general ID) -> hedged certificate (honest;
   the DR estimators only implement back-door adjustment)
 * identified back-door + adequate overlap -> ``kind=IDENTIFIED`` certificate carrying the DR/DML
   point estimate, its confidence interval, the adjustment-set witness, and provenance
-* identified back-door but destroyed positivity -> hedged certificate (I3)
+* identified back-door but destroyed positivity -> hedged certificate
 
 The estimation is never silent: any query we cannot back-door-estimate yields a hedge, never a
 point.
@@ -38,19 +38,13 @@ from causalrl.estimate.estimators import (
     PropensityFactory,
     estimate_ate,
 )
-from causalrl.exceptions import NotIdentifiableError
+from causalrl.exceptions import EstimandNotSupportedError, NotIdentifiableError
 from causalrl.graphs import graph_hash
 from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.criteria import backdoor_adjustment_set
 from causalrl.identification.id_algorithm import identify_effect
 
 __all__ = ["EstimandNotSupportedError", "EstimatorPlan", "certify_effect", "compile_estimand"]
-
-
-class EstimandNotSupportedError(Exception):
-    """The effect is identifiable, but not by the back-door adjustment the estimators implement
-    (e.g. it needs front-door or general ID). Raised by :func:`compile_estimand`; certifiers turn
-    it into an honest hedge rather than an incorrect estimate."""
 
 
 @dataclass(frozen=True)
@@ -129,7 +123,7 @@ def certify_effect(
     Returns a ``kind=IDENTIFIED`` :class:`Certificate` with the point estimate (``value``), its
     confidence interval (``ci``), the adjustment-set witness, and provenance — or a hedged
     certificate (``value=None``, ``hedge`` set) when the effect is not identifiable, needs an
-    unsupported ID method, or when estimated positivity falls below ``overlap_eps`` (I3). ``data``
+    unsupported ID method, or when estimated positivity falls below ``overlap_eps``. ``data``
     maps variable names to arrays (see :func:`~causalrl.estimate.estimators.estimate_ate`).
     """
     try:

@@ -13,9 +13,12 @@ decision-pivotality layer (:func:`pivotality_certificate`, :func:`confounding_bi
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from causalrl.certify.certificate import Certificate
 
 
 class Interval(NamedTuple):
@@ -63,6 +66,47 @@ class PivotalityCertificate(NamedTuple):
     bias_bound: float
     mi_flip: float
     mi_measured: float | None
+
+    def to_certificate(self) -> Certificate:
+        """This verdict as a unified :class:`~causalrl.certify.Certificate` (a ``BOUNDED`` view)."""
+        # certify.certificate imports Interval from this module, so the import is deferred.
+        from causalrl.certify.certificate import (
+            Assumption,
+            Certificate,
+            EstimandSpec,
+            Hedge,
+            Kind,
+            Provenance,
+            Witness,
+        )
+
+        params: dict[str, Any] = {"mi_flip": self.mi_flip, "mi_measured": self.mi_measured}
+        return Certificate(
+            claim=(
+                "naive decision sign is robust to hidden confounding (pivotality)"
+                if self.certified
+                else "naive decision sign may flip under hidden confounding"
+            ),
+            estimand=EstimandSpec(query="policy_value", target="mean"),
+            kind=Kind.BOUNDED,
+            value=self.bias_bound,
+            alpha=None,
+            assumptions=(Assumption("mi-cap", params, checkable=self.mi_measured is not None),),
+            method="pivotality_certificate",
+            witness=(
+                Witness("pivotality", {"naive": self.naive, "bias_bound": self.bias_bound})
+                if self.certified
+                else None
+            ),
+            hedge=(
+                None
+                if self.certified
+                else Hedge(
+                    "bias-may-exceed-naive", {"naive": self.naive, "bias_bound": self.bias_bound}
+                )
+            ),
+            provenance=Provenance.create(),
+        )
 
 
 def mi_flip_threshold(

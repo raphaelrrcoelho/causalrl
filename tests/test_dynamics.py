@@ -9,6 +9,7 @@ import gymnasium as gym
 import numpy as np
 import pytest
 
+from causalrl.discovery.ci_continuous import chi2_sf, gcm_test, partial_f_test
 from causalrl.dynamics import (
     REWARD,
     CausalStateAbstraction,
@@ -19,7 +20,6 @@ from causalrl.dynamics import (
     learn_dynamics_graph,
     partition_state,
 )
-from causalrl.dynamics.independence import chi2_sf, gcm_test, partial_f_test
 from causalrl.envs.suite.factored import DistractorReachEnv
 
 
