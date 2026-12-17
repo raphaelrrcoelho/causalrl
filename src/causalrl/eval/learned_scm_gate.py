@@ -1,4 +1,4 @@
-"""Oracle kill gate for fit_scm: does the learned SCM get interventions right?
+"""Oracle gate for fit_scm: does the learned SCM get interventions right?
 
 The baseline is the sharp one. A *complete* DAG on the reversed topological order is saturated, so
 it reproduces the observational distribution exactly — yet it implies different interventions. Any
@@ -17,8 +17,8 @@ from typing import NamedTuple
 import numpy as np
 
 from causalrl.envs.suite.discovery import build_discovery_scm
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.fit import fit_scm
-from causalrl.scm.graph import CausalGraph
 
 _TRUE_EDGES = [("X", "Z"), ("Y", "Z"), ("Z", "W")]
 _REVERSED_ORDER = ["W", "Z", "X", "Y"]

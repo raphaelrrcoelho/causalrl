@@ -10,13 +10,14 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from causalrl._stats import norm_ppf
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Certificate,
     EstimandSpec,
     Kind,
     Provenance,
 )
-from causalrl.estimate._stats import norm_ppf
 from causalrl.estimate.compiler import (
     EstimandNotSupportedError,
     certify_effect,
@@ -25,8 +26,7 @@ from causalrl.estimate.compiler import (
 from causalrl.estimate.estimators import estimate_ate
 from causalrl.estimate.nuisance import LogisticRegressor, RidgeRegressor
 from causalrl.exceptions import NotIdentifiableError
-from causalrl.identification.bounds import Interval
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 TRUE_ATE = 1.5
 

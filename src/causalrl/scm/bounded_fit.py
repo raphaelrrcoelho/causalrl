@@ -36,6 +36,7 @@ from itertools import product
 import numpy as np
 
 from causalrl.bounds.functional import FunctionalManskiBounds, OverlapDiagnostic
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -44,10 +45,9 @@ from causalrl.certify.certificate import (
     Provenance,
 )
 from causalrl.exceptions import CausalGraphError
-from causalrl.identification.bounds import Interval
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.fit import fit_scm
 from causalrl.scm.fitters import MechanismFitter
-from causalrl.scm.graph import CausalGraph
 from causalrl.scm.scm import StructuralCausalModel
 
 __all__ = ["BoundedNodeFit", "BoundedSCMFit", "fit_scm_bounded"]
@@ -187,6 +187,10 @@ class BoundedSCMFit:
             if fit.node == node:
                 return fit
         raise CausalGraphError(f"unknown node: {node!r}")
+
+    def to_certificate(self) -> Certificate:
+        """Same as :meth:`certificate`; the :class:`~causalrl.certify.SupportsCertificate` hook."""
+        return self.certificate()
 
     def certificate(self) -> Certificate:
         """A ``BOUNDED`` certificate naming which nodes cost the model its point identification."""

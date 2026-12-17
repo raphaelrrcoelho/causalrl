@@ -5,7 +5,7 @@ logged rewards:
 
 * :func:`ipw_value` — the plain inverse-propensity-weighted estimate over in-memory lists.
 * :func:`stream_policy_value` — the self-normalised (Hájek) importance-sampling value with a
-  confidence interval and an effective-sample-size overlap hedge (I3), streamed single-pass over a
+  confidence interval and an effective-sample-size overlap hedge, streamed single-pass over a
   :class:`~causalrl.data.trajectory.TrajectoryLog` — or an on-disk Parquet log consumed
   batch-by-batch — and returned as a unified
   :class:`~causalrl.certify.certificate.Certificate`, never materialising the whole log. The
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import hashlib
 
-from causalrl.backends.streaming import WeightedStreamingRatio
+from causalrl._stats import norm_ppf
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -29,8 +29,8 @@ from causalrl.certify.certificate import (
     Provenance,
     Witness,
 )
+from causalrl.data.streaming import WeightedStreamingRatio
 from causalrl.data.streaming_join import KeyJoiner, LogSource, iter_log_batches
-from causalrl.estimate._stats import norm_ppf
 
 __all__ = ["ipw_value", "stream_policy_value"]
 
@@ -95,7 +95,7 @@ def stream_policy_value(
     ``V = Σ(rho·r) / Σ rho`` with an influence-function CI. Returns a ``kind=IDENTIFIED``
     :class:`Certificate` (value + ``ci``) under logged-propensity positivity, else a hedge
     when the Kish effective sample size falls below ``min_ess_fraction`` of the decision count — the
-    streaming positivity guard (I3). ``source`` is a :class:`TrajectoryLog` or a Parquet path,
+    streaming positivity guard. ``source`` is a :class:`TrajectoryLog` or a Parquet path,
     streamed in row batches of ``batch_size`` without materialising it.
     """
     joiner = KeyJoiner((weight, reward))

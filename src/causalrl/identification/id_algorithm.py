@@ -21,258 +21,46 @@ Faithful to:
 - S. Lee, J. Correa, E. Bareinboim, *General Identifiability with Arbitrary Surrogate Experiments*,
   UAI 2019 (gID — obtaining hedged c-factors from available experiments).
 
-No external code is ported; the recursion runs on our own :class:`~causalrl.scm.graph.CausalGraph`.
+No external code is ported; the recursion runs on our own :class:`~causalrl.graphs.CausalGraph`.
 """
 
 from __future__ import annotations
 
-from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, overload
+import warnings
+from collections.abc import Callable, Iterable, Sequence
+from typing import Literal, overload
 
-import numpy as np
-
+from causalrl._deprecation import moved_attributes
+from causalrl.certify.certificate import (
+    Assumption,
+    Certificate,
+    EstimandSpec,
+    Kind,
+    Provenance,
+    Witness,
+)
 from causalrl.exceptions import CausalGraphError, NotIdentifiableError
-from causalrl.scm.graph import CausalGraph
-
-if TYPE_CHECKING:
-    from causalrl.certify.certificate import Certificate
+from causalrl.graphs import graph_hash
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.identification.estimand import (
+    Estimand,
+    Experiment,
+    Joint,
+    Quotient,
+    marginal,
+    product,
+)
 
 __all__ = [
-    "Domain",
     "Estimand",
-    "estimate_effect",
-    "estimate_effect_with_experiments",
-    "estimate_transport_general",
-    "estimate_transported_effect",
+    "c_factor_from",
     "identify_effect",
+    "identify_effect_certified",
     "identify_effect_with_experiments",
-    "identify_transport",
-    "identify_transport_general",
     "is_gid_identifiable",
+    "is_identifiable",
     "is_identifiable_effect",
-    "is_transportable_effect",
-    "is_transportable_general",
 ]
-
-
-# --------------------------------------------------------------------------------------------------
-# Numeric factors: discrete distributions that support the operations an estimand evaluates to.
-# --------------------------------------------------------------------------------------------------
-@dataclass(frozen=True)
-class _Factor:
-    """A discrete function over ``variables``: assignment (in ``variables`` order) -> value."""
-
-    variables: tuple[str, ...]
-    table: Mapping[tuple[int, ...], float]
-
-    def marginalize(self, over: Iterable[str]) -> _Factor:
-        drop = set(over) & set(self.variables)
-        if not drop:
-            return self
-        keep = tuple(v for v in self.variables if v not in drop)
-        keep_idx = [self.variables.index(v) for v in keep]
-        acc: dict[tuple[int, ...], float] = defaultdict(float)
-        for assignment, value in self.table.items():
-            acc[tuple(assignment[i] for i in keep_idx)] += value
-        return _Factor(keep, dict(acc))
-
-    def product(self, other: _Factor) -> _Factor:
-        shared = [v for v in self.variables if v in other.variables]
-        s_idx = [self.variables.index(v) for v in shared]
-        o_idx = [other.variables.index(v) for v in shared]
-        extra = [j for j, v in enumerate(other.variables) if v not in self.variables]
-        out_vars = self.variables + tuple(other.variables[j] for j in extra)
-        buckets: dict[tuple[int, ...], list[tuple[tuple[int, ...], float]]] = defaultdict(list)
-        for oa, ov in other.table.items():
-            buckets[tuple(oa[i] for i in o_idx)].append((oa, ov))
-        acc: dict[tuple[int, ...], float] = {}
-        for sa, sv in self.table.items():
-            for oa, ov in buckets.get(tuple(sa[i] for i in s_idx), ()):
-                acc[sa + tuple(oa[j] for j in extra)] = sv * ov
-        return _Factor(out_vars, acc)
-
-    def divide(self, denominator: _Factor) -> _Factor:
-        d_idx = [self.variables.index(v) for v in denominator.variables]
-        acc: dict[tuple[int, ...], float] = {}
-        for assignment, value in self.table.items():
-            denom = denominator.table.get(tuple(assignment[i] for i in d_idx), 0.0)
-            acc[assignment] = value / denom if denom > 0 else 0.0
-        return _Factor(self.variables, acc)
-
-    def condition(self, assignment: Mapping[str, int]) -> _Factor:
-        fixed = {v: assignment[v] for v in self.variables if v in assignment}
-        if not fixed:
-            return self
-        fixed_idx = {self.variables.index(v): val for v, val in fixed.items()}
-        keep = tuple(v for v in self.variables if v not in fixed)
-        keep_idx = [self.variables.index(v) for v in keep]
-        acc: dict[tuple[int, ...], float] = {}
-        for a, value in self.table.items():
-            if all(a[i] == val for i, val in fixed_idx.items()):
-                acc[tuple(a[i] for i in keep_idx)] = value
-        return _Factor(keep, acc)
-
-    def reorder(self, variables: Sequence[str]) -> _Factor:
-        idx = [self.variables.index(v) for v in variables]
-        return _Factor(
-            tuple(variables), {tuple(a[i] for i in idx): val for a, val in self.table.items()}
-        )
-
-
-# --------------------------------------------------------------------------------------------------
-# Estimands: a symbolic expression over the observational distribution P(V).
-# --------------------------------------------------------------------------------------------------
-class Estimand:
-    """A do-free expression for an interventional distribution over the observational law ``P(V)``.
-
-    Render it with :meth:`render`; evaluate it on data with :func:`estimate_effect`.
-    """
-
-    def render(self) -> str:
-        raise NotImplementedError
-
-
-@dataclass(frozen=True)
-class _Joint(Estimand):
-    """The observational marginal ``P(variables)``."""
-
-    variables: frozenset[str]
-
-    def render(self) -> str:
-        return f"P({','.join(sorted(self.variables))})"
-
-
-@dataclass(frozen=True)
-class _Marginal(Estimand):
-    """``sum_{over} child``."""
-
-    over: frozenset[str]
-    child: Estimand
-
-    def render(self) -> str:
-        return f"sum_{{{','.join(sorted(self.over))}}} {self.child.render()}"
-
-
-@dataclass(frozen=True)
-class _Product(Estimand):
-    """A product of sub-expressions."""
-
-    terms: tuple[Estimand, ...]
-
-    def render(self) -> str:
-        return " ".join(f"[{t.render()}]" for t in self.terms)
-
-
-@dataclass(frozen=True)
-class _Quotient(Estimand):
-    """``numerator / denominator`` (a conditional formed from a joint and its marginal)."""
-
-    numerator: Estimand
-    denominator: Estimand
-
-    def render(self) -> str:
-        return f"[{self.numerator.render()} / {self.denominator.render()}]"
-
-
-@dataclass(frozen=True)
-class _Experiment(Estimand):
-    """An available experimental c-factor ``P(variables | do(intervened))`` (a surrogate)."""
-
-    intervened: frozenset[str]
-    variables: frozenset[str]
-
-    def render(self) -> str:
-        do = ",".join(sorted(self.intervened)) or "."
-        return f"P({','.join(sorted(self.variables))} | do({do}))"
-
-
-@dataclass(frozen=True)
-class _DomainJoint(Estimand):
-    """The observational marginal ``P_domain(variables)`` in a named domain (source or target)."""
-
-    domain: str
-    variables: frozenset[str]
-
-    def render(self) -> str:
-        return f"P_{self.domain}({','.join(sorted(self.variables))})"
-
-
-@dataclass(frozen=True)
-class _DomainExperiment(Estimand):
-    """An experimental c-factor ``P_domain(variables | do(intervened))`` from a named domain."""
-
-    domain: str
-    intervened: frozenset[str]
-    variables: frozenset[str]
-
-    def render(self) -> str:
-        do = ",".join(sorted(self.intervened)) or "."
-        return f"P_{self.domain}({','.join(sorted(self.variables))} | do({do}))"
-
-
-@dataclass(frozen=True)
-class _EvalContext:
-    """The data an estimand evaluates against: observational, experimental, and per-domain joints
-    and experiments."""
-
-    joint: _Factor
-    experiments: Mapping[frozenset[str], _Factor]
-    domains: Mapping[str, _Factor]
-    domain_experiments: Mapping[tuple[str, frozenset[str]], _Factor]
-
-
-def _evaluate(estimand: Estimand, ctx: _EvalContext) -> _Factor:
-    """Evaluate an estimand against the observational, experimental, and domain data in ``ctx``."""
-    if isinstance(estimand, _Joint):
-        return ctx.joint.marginalize(set(ctx.joint.variables) - estimand.variables)
-    if isinstance(estimand, _DomainJoint):
-        if estimand.domain not in ctx.domains:
-            raise CausalGraphError(f"missing {estimand.domain!r} domain data")
-        domain = ctx.domains[estimand.domain]
-        return domain.marginalize(set(domain.variables) - estimand.variables)
-    if isinstance(estimand, _Experiment):
-        if estimand.intervened not in ctx.experiments:
-            raise CausalGraphError(f"missing experiment do({sorted(estimand.intervened)})")
-        full = ctx.experiments[estimand.intervened]  # the joint over V with `intervened` randomized
-        intervened = set(estimand.intervened)
-        # Q[V\z] = P(V\z | do(z)) = P(V\z | z) under randomization: condition on the intervened set.
-        conditional = full.divide(full.marginalize(set(full.variables) - intervened))
-        return conditional.marginalize(set(full.variables) - (set(estimand.variables) | intervened))
-    if isinstance(estimand, _DomainExperiment):
-        key = (estimand.domain, estimand.intervened)
-        if key not in ctx.domain_experiments:
-            raise CausalGraphError(
-                f"missing {estimand.domain!r} experiment do({sorted(estimand.intervened)})"
-            )
-        full = ctx.domain_experiments[key]
-        intervened = set(estimand.intervened)
-        conditional = full.divide(full.marginalize(set(full.variables) - intervened))
-        return conditional.marginalize(set(full.variables) - (set(estimand.variables) | intervened))
-    if isinstance(estimand, _Marginal):
-        return _evaluate(estimand.child, ctx).marginalize(estimand.over)
-    if isinstance(estimand, _Product):
-        result = _evaluate(estimand.terms[0], ctx)
-        for term in estimand.terms[1:]:
-            result = result.product(_evaluate(term, ctx))
-        return result
-    if isinstance(estimand, _Quotient):
-        return _evaluate(estimand.numerator, ctx).divide(_evaluate(estimand.denominator, ctx))
-    raise TypeError(f"unknown estimand node: {type(estimand).__name__}")
-
-
-def _eval_observational(estimand: Estimand, joint: _Factor) -> _Factor:
-    return _evaluate(estimand, _EvalContext(joint, {}, {}, {}))
-
-
-def _marginal(over: Iterable[str], child: Estimand) -> Estimand:
-    over = frozenset(over)
-    return child if not over else _Marginal(over, child)
-
-
-def _product(terms: Sequence[Estimand]) -> Estimand:
-    return terms[0] if len(terms) == 1 else _Product(tuple(terms))
 
 
 def _topo_conditionals(
@@ -288,7 +76,7 @@ def _topo_conditionals(
         if node in restrict:
             after = frozenset(order[i + 1 :])
             from_node = frozenset(order[i:])
-            conditionals.append(_Quotient(_marginal(after, p), _marginal(from_node, p)))
+            conditionals.append(Quotient(marginal(after, p), marginal(from_node, p)))
     return conditionals
 
 
@@ -302,17 +90,17 @@ def _identify_c_factor(
     g_t = graph.induced_subgraph(t)
     a = frozenset(g_t.ancestors(c))
     if a == c:
-        return _marginal(t - c, q)
+        return marginal(t - c, q)
     if a == t:
         raise NotIdentifiableError(f"Q[{sorted(c)}] not obtainable from Q[{sorted(t)}]")
     g_a = graph.induced_subgraph(a)
-    q_a = _marginal(t - a, q)
+    q_a = marginal(t - a, q)
     t_c = next(frozenset(comp) for comp in g_a.c_components() if c <= frozenset(comp))
-    q_tc = _product(_topo_conditionals(q_a, g_a.topological_order(), t_c))
+    q_tc = product(_topo_conditionals(q_a, g_a.topological_order(), t_c))
     return _identify_c_factor(c, t_c, graph, q_tc)
 
 
-def _c_factor_from(
+def c_factor_from(
     c: frozenset[str], t: frozenset[str], graph: CausalGraph, q: Estimand
 ) -> Estimand:
     """Compute ``Q[c]`` from ``q = Q[t]`` for any subset ``c`` of ``t``.
@@ -325,7 +113,7 @@ def _c_factor_from(
     d = next(frozenset(comp) for comp in g_t.c_components() if c <= frozenset(comp))
     if d == t:
         return _identify_c_factor(c, t, graph, q)
-    q_d = _product(_topo_conditionals(q, g_t.topological_order(), d))
+    q_d = product(_topo_conditionals(q, g_t.topological_order(), d))
     return _identify_c_factor(c, d, graph, q_d)
 
 
@@ -350,7 +138,7 @@ def _id(
 
     # 1. No remaining intervention: just marginalize.
     if not x:
-        return _marginal(v - y, p)
+        return marginal(v - y, p)
 
     # 2. Restrict to the ancestors of Y.
     an_y = frozenset(graph.ancestors(y))
@@ -359,7 +147,7 @@ def _id(
             y,
             x & an_y,
             graph.induced_subgraph(an_y),
-            _marginal(v - an_y, p),
+            marginal(v - an_y, p),
             experiments=experiments,
             original=original,
         )
@@ -378,7 +166,7 @@ def _id(
         terms = [
             _id(s, v - s, graph, p, experiments=experiments, original=original) for s in components
         ]
-        return _marginal(v - (y | x), _product(terms))
+        return marginal(v - (y | x), product(terms))
 
     # 5. A single C-component S = V \ X.
     s = components[0]
@@ -393,8 +181,8 @@ def _id(
                 t = v_original - z
                 if s <= t:
                     try:
-                        q_s = _c_factor_from(s, t, original, _Experiment(z, t))
-                        return _marginal(s - y, q_s)
+                        q_s = c_factor_from(s, t, original, Experiment(z, t))
+                        return marginal(s - y, q_s)
                     except NotIdentifiableError:
                         continue
         raise NotIdentifiableError(
@@ -407,11 +195,11 @@ def _id(
 
     # 7. S is itself a C-component of G: factorize directly.
     if s in g_components:
-        return _marginal(s - y, _product(_topo_conditionals(p, order, s)))
+        return marginal(s - y, product(_topo_conditionals(p, order, s)))
 
     # 8. S is strictly inside a C-component S': recurse into G[S'] with its factorization.
     s_prime = next(c for c in g_components if s < c)
-    p_prime = _product(_topo_conditionals(p, order, s_prime))
+    p_prime = product(_topo_conditionals(p, order, s_prime))
     return _id(
         y,
         x & s_prime,
@@ -422,26 +210,55 @@ def _id(
     )
 
 
+def validate_query(
+    graph: CausalGraph,
+    treatment: str | Iterable[str],
+    outcome: str | Iterable[str],
+    *,
+    also: Iterable[Iterable[str]] = (),
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Check an effect query against ``graph`` and return ``(treatment, outcome)`` as sets.
+
+    ``treatment`` and ``outcome`` are a node name or an iterable of them -- a string is one name,
+    never its letters. Raises :class:`CausalGraphError` when a treatment, outcome or ``also`` node
+    (selection variables, experiment targets) is not in the graph, when the outcome is empty, or
+    when treatment and outcome overlap. Shared by every identification entry point, here and in
+    transport.
+    """
+    x, y = as_names(treatment), as_names(outcome)
+    referenced = set(x | y)
+    for nodes in also:
+        referenced |= set(nodes)
+    unknown = referenced - set(graph.nodes)
+    if unknown:
+        raise CausalGraphError(f"unknown nodes: {sorted(unknown)}")
+    if not y:
+        raise CausalGraphError("outcome must be non-empty")
+    if x & y:
+        raise CausalGraphError(f"treatment and outcome overlap: {sorted(x & y)}")
+    return x, y
+
+
 @overload
 def identify_effect(
     graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
+    treatment: str | Iterable[str],
+    outcome: str | Iterable[str],
     *,
     return_certificate: Literal[True] | None = ...,
 ) -> Certificate: ...
 @overload
 def identify_effect(
     graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
+    treatment: str | Iterable[str],
+    outcome: str | Iterable[str],
     *,
     return_certificate: Literal[False],
 ) -> Estimand: ...
 def identify_effect(
     graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
+    treatment: str | Iterable[str],
+    outcome: str | Iterable[str],
     *,
     return_certificate: bool | None = None,
 ) -> Estimand | Certificate:
@@ -452,42 +269,118 @@ def identify_effect(
     :class:`CausalGraphError` for malformed inputs (unknown nodes, empty outcome, or a treatment and
     outcome that overlap).
 
-    ``return_certificate`` (2.0 default): returns a :class:`Certificate`; pass ``False`` for the
-    legacy :class:`Estimand`, or ``True`` (equivalently, ``identify_effect_certified``) to be
-    explicit.
+    By default it returns an ``IDENTIFIED`` :class:`Certificate` (see
+    :func:`identify_effect_certified`); pass ``return_certificate=False`` for the bare
+    :class:`Estimand`.
     """
-    if return_certificate is None:
-        return_certificate = True  # causalrl 2.0: return a Certificate by default
-    if return_certificate:
-        from causalrl.certify.routines import identify_effect_certified
-
+    if return_certificate is None or return_certificate:
         return identify_effect_certified(graph, treatment, outcome)
-    x, y = frozenset(treatment), frozenset(outcome)
-    unknown = (x | y) - set(graph.nodes)
-    if unknown:
-        raise CausalGraphError(f"unknown nodes: {sorted(unknown)}")
-    if not y:
-        raise CausalGraphError("outcome must be non-empty")
-    if x & y:
-        raise CausalGraphError(f"treatment and outcome overlap: {sorted(x & y)}")
-    return _id(y, x, graph, _Joint(frozenset(graph.nodes)))
+    x, y = validate_query(graph, treatment, outcome)
+    return _id(y, x, graph, Joint(frozenset(graph.nodes)))
 
 
-def is_identifiable_effect(
-    graph: CausalGraph, treatment: Iterable[str], outcome: Iterable[str]
+def identify_effect_certified(
+    graph: CausalGraph, treatment: str | Iterable[str], outcome: str | Iterable[str]
+) -> Certificate:
+    """`identify_effect` as an ``IDENTIFIED`` certificate; raises ``NotIdentifiableError`` if not.
+
+    The witness carries the do-free identification formula. Identification is symbolic, so ``value``
+    is ``None`` (there is no numeric estimate to report; :func:`estimate_effect` evaluates it).
+    """
+    treat = sorted(as_names(treatment))
+    out = sorted(as_names(outcome))
+    # raises NotIdentifiableError, with the witnessing hedge attached
+    estimand = identify_effect(graph, treat, out, return_certificate=False)
+    # An identification claim that rests on an unfalsifiable assertion must say so: the graph's
+    # complete-parent declarations are not derivable from data, and dropping them silently would
+    # let a certificate look exactly like one earned by the graph alone.
+    declared = graph.complete_parents
+    assumptions = (
+        (
+            Assumption(
+                name="parents-complete-by-design",
+                params=dict(declared),
+                checkable=False,
+            ),
+        )
+        if declared
+        else ()
+    )
+    return Certificate(
+        claim=f"P({','.join(out)} | do({','.join(treat)})) is identified",
+        estimand=EstimandSpec(query="do", target="mean", domains=tuple(out)),
+        kind=Kind.IDENTIFIED,
+        value=None,
+        alpha=None,
+        assumptions=assumptions,
+        method="identify_effect",
+        witness=Witness(
+            "id-formula", {"formula": estimand.render(), "treatment": treat, "outcome": out}
+        ),
+        hedge=None,
+        provenance=Provenance.create(graph_hash=graph_hash(graph)),
+    )
+
+
+def is_identifiable(
+    graph: CausalGraph,
+    treatment: str | Iterable[str],
+    outcome: str | Iterable[str],
+    *,
+    experiments: Iterable[Iterable[str]] | None = None,
 ) -> bool:
-    """Whether ``P(outcome | do(treatment))`` is identifiable from observational data."""
+    """Whether ``P(outcome | do(treatment))`` is identifiable in ``graph``.
+
+    The one identifiability predicate. ``treatment`` and ``outcome`` are a node name or a set of
+    them. Without ``experiments`` the question is identification from observational data alone,
+    decided by the sound and complete ID algorithm (:func:`identify_effect`); with them it is
+    identification from that data plus experiments on each listed set of variables (the gID
+    algorithm, :func:`identify_effect_with_experiments`). Unknown nodes, an empty outcome or an
+    overlap between treatment and outcome raise :class:`CausalGraphError` rather than answering.
+    """
+    if experiments is None:
+        return succeeds(
+            lambda: identify_effect(graph, treatment, outcome, return_certificate=False)
+        )
+    exps = experiments
+    return succeeds(lambda: identify_effect_with_experiments(graph, treatment, outcome, exps))
+
+
+def as_names(nodes: str | Iterable[str]) -> frozenset[str]:
+    """A single node name or an iterable of them, as a set (a string is one name, not letters)."""
+    return frozenset((nodes,)) if isinstance(nodes, str) else frozenset(nodes)
+
+
+def succeeds(identify: Callable[[], object]) -> bool:
+    """Whether ``identify()`` returns rather than raising :class:`NotIdentifiableError`.
+
+    The decision form of every identification routine: ``is_identifiable`` and the
+    ``is_transportable_*`` predicates are this applied to the matching ``identify_*`` call.
+    """
     try:
-        identify_effect(graph, treatment, outcome, return_certificate=False)
+        identify()
     except NotIdentifiableError:
         return False
     return True
 
 
+def is_identifiable_effect(
+    graph: CausalGraph, treatment: Iterable[str], outcome: Iterable[str]
+) -> bool:
+    """Deprecated alias of :func:`is_identifiable` (removed in 4.0)."""
+    warnings.warn(
+        "is_identifiable_effect is deprecated and is removed in 4.0; use "
+        "causalrl.is_identifiable(graph, treatment, outcome), which takes the same sets.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return is_identifiable(graph, treatment, outcome)
+
+
 def identify_effect_with_experiments(
     graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
+    treatment: str | Iterable[str],
+    outcome: str | Iterable[str],
     experiments: Iterable[Iterable[str]],
 ) -> Estimand:
     """Return an :class:`Estimand` for ``P(outcome | do(treatment))`` using surrogate experiments.
@@ -501,20 +394,9 @@ def identify_effect_with_experiments(
     Faithful to S. Lee, J. Correa, E. Bareinboim, *General Identifiability with Arbitrary Surrogate
     Experiments*, UAI 2019, building on Tian & Pearl's c-factor identification. No code is ported.
     """
-    x, y = frozenset(treatment), frozenset(outcome)
-    nodes = set(graph.nodes)
     exps = [frozenset(z) for z in experiments]
-    referenced = set(x) | set(y)
-    for z in exps:
-        referenced |= z
-    unknown = referenced - nodes
-    if unknown:
-        raise CausalGraphError(f"unknown nodes: {sorted(unknown)}")
-    if not y:
-        raise CausalGraphError("outcome must be non-empty")
-    if x & y:
-        raise CausalGraphError(f"treatment and outcome overlap: {sorted(x & y)}")
-    return _id(y, x, graph, _Joint(frozenset(graph.nodes)), experiments=exps, original=graph)
+    x, y = validate_query(graph, treatment, outcome, also=exps)
+    return _id(y, x, graph, Joint(frozenset(graph.nodes)), experiments=exps, original=graph)
 
 
 def is_gid_identifiable(
@@ -523,328 +405,29 @@ def is_gid_identifiable(
     outcome: Iterable[str],
     experiments: Iterable[Iterable[str]],
 ) -> bool:
-    """Whether ``P(outcome | do(treatment))`` is identifiable from data plus those experiments."""
-    try:
-        identify_effect_with_experiments(graph, treatment, outcome, experiments)
-    except NotIdentifiableError:
-        return False
-    return True
-
-
-def _empirical_joint(data: Mapping[str, np.ndarray], variables: Iterable[str]) -> _Factor:
-    names = tuple(sorted(variables))
-    n = len(data[names[0]])
-    counts: dict[tuple[int, ...], int] = defaultdict(int)
-    for row in range(n):
-        counts[tuple(int(data[name][row]) for name in names)] += 1
-    return _Factor(names, {key: count / n for key, count in counts.items()})
-
-
-def estimate_effect(
-    graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
-    data: Mapping[str, np.ndarray],
-    *,
-    do: Mapping[str, int],
-) -> dict[tuple[int, ...], float]:
-    """Estimate ``P(outcome | do(treatment = do))`` from observational ``data`` via the ID estimand.
-
-    Identifies the effect (raising if it cannot), then evaluates the resulting estimand on the
-    empirical joint of ``data`` (discrete integer columns over ``graph.nodes``) at the intervention
-    ``do``. Returns the outcome distribution as ``{assignment: probability}`` with assignments keyed
-    in ``sorted(outcome)`` order.
-    """
-    estimand = identify_effect(graph, treatment, outcome, return_certificate=False)
-    factor = _eval_observational(estimand, _empirical_joint(data, graph.nodes))
-    factor = factor.condition(do)
-    targets = sorted(outcome)
-    factor = factor.marginalize(set(factor.variables) - set(targets)).reorder(targets)
-    return dict(factor.table)
-
-
-def estimate_effect_with_experiments(
-    graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
-    data: Mapping[str, np.ndarray],
-    experiments_data: Mapping[frozenset[str], Mapping[str, np.ndarray]],
-    *,
-    do: Mapping[str, int],
-) -> dict[tuple[int, ...], float]:
-    """Estimate ``P(outcome | do(treatment = do))`` from observational ``data`` plus experiments.
-
-    ``experiments_data`` maps each available intervention target (a ``frozenset`` of variables) to a
-    dataset drawn from ``do(target)`` over ``graph.nodes``. Identifies the effect via gID
-    (:func:`identify_effect_with_experiments`), then evaluates the estimand against the empirical
-    observational joint and each experiment's empirical c-factor. Returns the outcome distribution
-    keyed in ``sorted(outcome)`` order.
-    """
-    estimand = identify_effect_with_experiments(graph, treatment, outcome, experiments_data.keys())
-    obs = _empirical_joint(data, graph.nodes)
-    experiments = {
-        target: _empirical_joint(rows, graph.nodes) for target, rows in experiments_data.items()
-    }
-    factor = _evaluate(estimand, _EvalContext(obs, experiments, {}, {})).condition(do)
-    targets = sorted(outcome)
-    factor = factor.marginalize(set(factor.variables) - set(targets)).reorder(targets)
-    return dict(factor.table)
-
-
-# --------------------------------------------------------------------------------------------------
-# Transportability (sID / mz / meta): identify a target effect P*(y | do(x)) across one or more
-# source domains, each a selection diagram optionally carrying surrogate experiments. Each target
-# c-factor is resolved by searching the domains that can supply it; if none can, the c-factor forms
-# a transport-hedge and the effect is not transportable.
-# --------------------------------------------------------------------------------------------------
-@dataclass(frozen=True)
-class Domain:
-    """A source domain relative to the target: which mechanisms differ, and what data it offers.
-
-    ``selection`` lists the variables whose mechanism differs from the target (each carries an
-    implicit selection node ``S -> v``); a c-factor transfers from this domain only if it touches no
-    selection-marked variable. ``experiments`` lists intervention targets available here (each a set
-    of variables that can be randomized). The target domain is always implicitly available
-    observationally as a fallback, so it need not be listed.
-    """
-
-    name: str
-    selection: frozenset[str] = frozenset()
-    experiments: frozenset[frozenset[str]] = frozenset()
-
-
-def _transfers(c: frozenset[str], selection: frozenset[str]) -> bool:
-    """Whether the c-factor ``Q[c]`` is invariant from a domain with the given ``selection``.
-
-    ``Q[c]`` is a function of the structural mechanisms of ``c``'s members only, so it equals the
-    target's iff none of those members is selection-marked — exactly ``c.isdisjoint(selection)``
-    (the empty selection of the implicit target always transfers). At c-factor granularity this set
-    test coincides with the graphical S-admissibility criterion.
-    """
-    return c.isdisjoint(selection)
-
-
-def _resolve_c_factor(c: frozenset[str], graph: CausalGraph, domains: Sequence[Domain]) -> Estimand:
-    """Obtain ``Q[c]`` from the first domain/experiment that can supply it.
-
-    Searches the source ``domains`` (fewest shifts first) then the implicit target as a fallback. In
-    each domain that transfers ``c``, tries observational data then each surrogate experiment
-    (smallest target first), reusing Tian's :func:`_c_factor_from`. Raises
-    :class:`NotIdentifiableError` (a transport-hedge) if no domain/experiment supplies ``Q[c]``.
-    """
-    v = frozenset(graph.nodes)
-    ordered = [*sorted(domains, key=lambda d: len(d.selection)), Domain("target")]
-    for d in ordered:
-        if not _transfers(c, d.selection):
-            continue
-        for z in [frozenset[str](), *sorted(d.experiments, key=len)]:
-            t = v - z
-            if not (c <= t):
-                continue
-            leaf: Estimand = _DomainJoint(d.name, t) if not z else _DomainExperiment(d.name, z, t)
-            try:
-                return _c_factor_from(c, t, graph, leaf)
-            except NotIdentifiableError:
-                continue
-    raise NotIdentifiableError(
-        f"c-factor Q[{sorted(c)}] is not transportable from any domain (transport-hedge)",
-        witness=(sorted(c), sorted(v)),
+    """Deprecated alias of :func:`is_identifiable` with ``experiments=`` (removed in 4.0)."""
+    warnings.warn(
+        "is_gid_identifiable is deprecated and is removed in 4.0; use "
+        "causalrl.is_identifiable(graph, treatment, outcome, experiments=...).",
+        DeprecationWarning,
+        stacklevel=2,
     )
+    return is_identifiable(graph, treatment, outcome, experiments=experiments)
 
 
-def _general_transport(
-    y: frozenset[str], x: frozenset[str], graph: CausalGraph, domains: Sequence[Domain]
-) -> Estimand:
-    """The transportability recursion: the ID-style reductions, then each target c-factor resolved
-    over all domains by :func:`_resolve_c_factor`. With a single observational source it coincides
-    with the sound c-factor routing; experiments and extra domains add mz / meta power."""
-    v = frozenset(graph.nodes)
-    if not x:
-        return _marginal(v - y, _DomainJoint("target", v))
-
-    an_y = frozenset(graph.ancestors(y))
-    if v != an_y:
-        sub = [Domain(d.name, d.selection & an_y, d.experiments) for d in domains]
-        return _general_transport(y, x & an_y, graph.induced_subgraph(an_y), sub)
-
-    g_cut = graph
-    for node in x:
-        g_cut = g_cut.remove_incoming_edges(node)
-    w = (v - x) - frozenset(g_cut.ancestors(y))
-    if w:
-        return _general_transport(y, x | w, graph, domains)
-
-    terms = [
-        _resolve_c_factor(frozenset(c), graph, domains)
-        for c in graph.induced_subgraph(v - x).c_components()
-    ]
-    return _marginal(v - (y | x), _product(terms))
-
-
-def _transport(
-    y: frozenset[str], x: frozenset[str], graph: CausalGraph, selection: frozenset[str]
-) -> Estimand:
-    return _general_transport(y, x, graph, [Domain("source", selection=selection)])
-
-
-def identify_transport(
-    graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
-    selection: Iterable[str],
-) -> Estimand:
-    """Return an :class:`Estimand` for the *target* effect ``P*(outcome | do(treatment))`` across a
-    selection diagram, or raise :class:`NotIdentifiableError`.
-
-    ``selection`` lists the variables whose mechanism differs between source and target (each
-    carries an implicit selection node). The target effect is decomposed into c-factors; a c-factor
-    with no selection-marked variable is invariant and taken from the **source** distribution, while
-    one that contains a selection-marked variable is identified from the **target**'s observational
-    distribution. With an empty ``selection`` this reduces to source identification (the ID
-    algorithm).
-
-    This is the sound c-factor-routing transportability algorithm; it subsumes direct and
-    S-admissible-adjustment transportability. It is not the complete sID (a c-factor identifiable
-    only by combining source and target is reported as non-transportable rather than guessed).
-
-    Faithful to J. Pearl, E. Bareinboim, *Transportability of Causal and Statistical Relations*,
-    AAAI 2011 / *External Validity*, Statistical Science 2014, via Tian's c-factor decomposition.
-    """
-    x, y, s = frozenset(treatment), frozenset(outcome), frozenset(selection)
-    unknown = (x | y | s) - set(graph.nodes)
-    if unknown:
-        raise CausalGraphError(f"unknown nodes: {sorted(unknown)}")
-    if not y:
-        raise CausalGraphError("outcome must be non-empty")
-    if x & y:
-        raise CausalGraphError(f"treatment and outcome overlap: {sorted(x & y)}")
-    return _transport(y, x, graph, s)
-
-
-def is_transportable_effect(
-    graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
-    selection: Iterable[str],
-) -> bool:
-    """Whether the target effect ``P*(outcome | do(treatment))`` is transportable (see
-    :func:`identify_transport`)."""
-    try:
-        identify_transport(graph, treatment, outcome, selection)
-    except NotIdentifiableError:
-        return False
-    return True
-
-
-def identify_transport_general(
-    target_graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
-    domains: Iterable[Domain],
-) -> Estimand:
-    """Return an :class:`Estimand` for the target effect ``P*(outcome | do(treatment))`` combining
-    one or more source ``domains`` with the target's own data, or raise
-    :class:`NotIdentifiableError`.
-
-    Generalizes :func:`identify_transport` to multiple domains (meta-transportability) and to
-    surrogate experiments (mz-transportability): each target c-factor is taken from any domain whose
-    mechanism for it is invariant and that can identify it from its observational or experimental
-    data, with the target as the fallback. With a single observational source it coincides with
-    :func:`identify_transport`; with no selection and no experiments it reduces to the ID algorithm.
-
-    Faithful to E. Bareinboim & J. Pearl, *A General Algorithm for Deciding Transportability of
-    Experimental Results* (Journal of Causal Inference 2013) and *Meta-Transportability of Causal
-    Effects: A Formal Approach* (AISTATS 2013), unified via the surrogate-experiment view of S. Lee,
-    J. Correa & E. Bareinboim (UAI 2019). No external code is ported.
-    """
-    x, y = frozenset(treatment), frozenset(outcome)
-    doms = list(domains)
-    referenced = set(x) | set(y)
-    for d in doms:
-        referenced |= d.selection
-        for exp in d.experiments:
-            referenced |= exp
-    unknown = referenced - set(target_graph.nodes)
-    if unknown:
-        raise CausalGraphError(f"unknown nodes: {sorted(unknown)}")
-    if not y:
-        raise CausalGraphError("outcome must be non-empty")
-    if x & y:
-        raise CausalGraphError(f"treatment and outcome overlap: {sorted(x & y)}")
-    return _general_transport(y, x, target_graph, doms)
-
-
-def is_transportable_general(
-    target_graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
-    domains: Iterable[Domain],
-) -> bool:
-    """Whether ``P*(outcome | do(treatment))`` is transportable from ``domains`` (see
-    :func:`identify_transport_general`)."""
-    try:
-        identify_transport_general(target_graph, treatment, outcome, domains)
-    except NotIdentifiableError:
-        return False
-    return True
-
-
-def estimate_transport_general(
-    target_graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
-    domains: Iterable[Domain],
-    *,
-    domain_data: Mapping[str, Mapping[str, np.ndarray]],
-    experiment_data: Mapping[tuple[str, frozenset[str]], Mapping[str, np.ndarray]] | None = None,
-    do: Mapping[str, int],
-) -> dict[tuple[int, ...], float]:
-    """Estimate the target effect ``P*(outcome | do(treatment = do))`` across ``domains``.
-
-    ``domain_data`` maps each domain name (including ``"target"``) to an observational dataset over
-    ``target_graph.nodes``; ``experiment_data`` maps ``(domain, frozenset(target))`` to a randomized
-    experimental dataset. Identifies the estimand via :func:`identify_transport_general`, evaluates
-    it against the supplied data, and returns the outcome distribution keyed in ``sorted(outcome)``
-    order.
-    """
-    doms = list(domains)
-    estimand = identify_transport_general(target_graph, treatment, outcome, doms)
-    if "target" not in domain_data:
-        raise CausalGraphError("domain_data must include 'target'")
-    nodes = target_graph.nodes
-    domains_f = {name: _empirical_joint(rows, nodes) for name, rows in domain_data.items()}
-    exps_f = {key: _empirical_joint(rows, nodes) for key, rows in (experiment_data or {}).items()}
-    ctx = _EvalContext(domains_f["target"], {}, domains_f, exps_f)
-    factor = _evaluate(estimand, ctx).condition(do)
-    targets = sorted(outcome)
-    factor = factor.marginalize(set(factor.variables) - set(targets)).reorder(targets)
-    return dict(factor.table)
-
-
-def estimate_transported_effect(
-    graph: CausalGraph,
-    treatment: Iterable[str],
-    outcome: Iterable[str],
-    selection: Iterable[str],
-    source_data: Mapping[str, np.ndarray],
-    target_data: Mapping[str, np.ndarray],
-    *,
-    do: Mapping[str, int],
-) -> dict[tuple[int, ...], float]:
-    """Estimate the target effect ``P*(outcome | do(treatment = do))`` from source + target data.
-
-    Identifies the transport estimand (:func:`identify_transport`), then evaluates it with source
-    c-factors read from ``source_data`` and target c-factors from ``target_data`` (both discrete
-    integer columns over ``graph.nodes``). Returns the outcome distribution keyed in
-    ``sorted(outcome)`` order.
-    """
-    estimand = identify_transport(graph, treatment, outcome, selection)
-    domains = {
-        "source": _empirical_joint(source_data, graph.nodes),
-        "target": _empirical_joint(target_data, graph.nodes),
-    }
-    context = _EvalContext(domains["target"], {}, domains, {})
-    factor = _evaluate(estimand, context).condition(do)
-    targets = sorted(outcome)
-    factor = factor.marginalize(set(factor.variables) - set(targets)).reorder(targets)
-    return dict(factor.table)
+# Moved in 3.1: transport identification to causalrl.transport, the discrete estimators to
+# causalrl.estimate. The old names resolve, with a DeprecationWarning, until 4.0.
+__getattr__ = moved_attributes(
+    __name__,
+    {
+        "Domain": "causalrl.transport.identify",
+        "identify_transport": "causalrl.transport.identify",
+        "is_transportable_effect": "causalrl.transport.identify",
+        "identify_transport_general": "causalrl.transport.identify",
+        "is_transportable_general": "causalrl.transport.identify",
+        "estimate_transport_general": "causalrl.transport.estimate",
+        "estimate_transported_effect": "causalrl.transport.estimate",
+        "estimate_effect": "causalrl.estimate.discrete",
+        "estimate_effect_with_experiments": "causalrl.estimate.discrete",
+    },
+)

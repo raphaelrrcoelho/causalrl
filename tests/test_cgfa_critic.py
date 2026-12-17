@@ -16,7 +16,7 @@ import pytest
 import torch
 from numpy.typing import NDArray
 
-from causalrl.agents.cgfa_critic import CGFACriticConfig, FactoredCritic
+from causalrl.agents.cgfa.critic import CGFACriticConfig, FactoredCritic
 
 # ---------------------------------------------------------------------------
 # Fixtures: a two-factor problem where the factors depend on different coordinates
@@ -65,6 +65,7 @@ def trained() -> tuple[FactoredCritic, NDArray[np.float64], NDArray[np.float64]]
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_each_head_fits_its_own_factor_return_far_better_than_its_neighbour_s(
     trained: tuple[FactoredCritic, NDArray[np.float64], NDArray[np.float64]],
 ) -> None:
@@ -81,6 +82,7 @@ def test_each_head_fits_its_own_factor_return_far_better_than_its_neighbour_s(
     assert np.all(cross > 20.0 * own), f"heads are interchangeable: own={own} cross={cross}"
 
 
+@pytest.mark.slow
 def test_heads_respond_to_different_observation_coordinates(
     trained: tuple[FactoredCritic, NDArray[np.float64], NDArray[np.float64]],
 ) -> None:
@@ -99,6 +101,7 @@ def test_heads_respond_to_different_observation_coordinates(
     assert span(v_second[:, 1]) > 5.0 * span(v_second[:, 0])
 
 
+@pytest.mark.slow
 def test_head_outputs_are_not_the_same_function(
     trained: tuple[FactoredCritic, NDArray[np.float64], NDArray[np.float64]],
 ) -> None:
@@ -109,6 +112,7 @@ def test_head_outputs_are_not_the_same_function(
     assert abs(float(_column_pearson(values[:, :1], values[:, 1:])[0])) < 0.5
 
 
+@pytest.mark.slow
 def test_per_factor_advantages_are_credited_to_the_right_head(
     trained: tuple[FactoredCritic, NDArray[np.float64], NDArray[np.float64]],
 ) -> None:
@@ -162,6 +166,7 @@ def _calibration_setup(
     return critic, obs, returns, effects
 
 
+@pytest.mark.slow
 def test_calibration_loss_aligns_factor_advantages_with_the_scm_effect() -> None:
     """Eq. 12 raises corr(A_k, eps_k) per factor — the paper's structural training signal."""
     critic, obs, returns, effects = _calibration_setup(coef=1.0)
@@ -174,6 +179,7 @@ def test_calibration_loss_aligns_factor_advantages_with_the_scm_effect() -> None
     assert float(stats.factor_correlation.min() - before.min()) > 0.5
 
 
+@pytest.mark.slow
 def test_zero_calibration_coefficient_is_the_ablation_control() -> None:
     """c_c = 0 ('CGFA without calibration') must leave the alignment exactly untouched."""
     critic, obs, returns, effects = _calibration_setup(coef=0.0)
@@ -221,6 +227,7 @@ def test_gate_starts_state_independent_at_its_configured_value() -> None:
     np.testing.assert_allclose(gate, 0.25, atol=1e-6)
 
 
+@pytest.mark.slow
 def test_gate_and_mixture_train_through_the_differentiable_blend() -> None:
     """A surrogate built on blend() moves both g(s) and beta; Eq. 11's parameters are real.
 
@@ -255,6 +262,7 @@ def test_critic_only_update_leaves_the_gate_and_mixture_frozen() -> None:
     np.testing.assert_allclose(stats.mixture_weights, [0.5, 0.5], atol=1e-7)
 
 
+@pytest.mark.slow
 def test_gate_entropy_bonus_pushes_the_gate_off_a_collapsed_value() -> None:
     """A positive c_e rewards an undecided gate, so a near-0 gate drifts back up."""
     obs, returns = _split_dataset(n=64)
@@ -287,7 +295,7 @@ def test_mixture_init_seeds_the_structural_prior() -> None:
 
 def test_advantages_reproduce_the_eq_11_blend_from_their_own_reported_parts() -> None:
     """used == (1-g) A_scalar + g * sum_k w_k A_k, recomputed from the returned fields."""
-    from causalrl.agents.factored_advantage import blend_advantages
+    from causalrl.agents.cgfa.advantage import blend_advantages
 
     rng = np.random.default_rng(5)
     obs = rng.uniform(-1.0, 1.0, size=(12, 2))
@@ -371,6 +379,7 @@ def test_objective_adds_the_frameworks_surrogate() -> None:
     assert with_policy - without == pytest.approx(2.5, rel=1e-5)
 
 
+@pytest.mark.slow
 def test_update_reports_a_falling_factor_loss() -> None:
     """Consecutive updates must reduce the Eq. 9 residual — the heads are actually fitting."""
     obs, returns = _split_dataset(n=128, seed=4)
@@ -542,7 +551,7 @@ def import_without_torch(name, globals=None, locals=None, fromlist=(), level=0):
 builtins.__import__ = import_without_torch
 
 import causalrl
-from causalrl.agents.cgfa_critic import CGFACriticConfig, FactoredCritic
+from causalrl.agents.cgfa.critic import CGFACriticConfig, FactoredCritic
 
 # Names resolve and the pure-config dataclass works with no torch anywhere.
 assert causalrl.FactoredCritic is FactoredCritic

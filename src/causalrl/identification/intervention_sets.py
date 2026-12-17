@@ -24,9 +24,9 @@ Algorithms:
 
 from collections.abc import Iterable
 
-from causalrl.identification.id_algorithm import is_identifiable_effect
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.identification.id_algorithm import is_identifiable
 from causalrl.intervention import Intervention, InterventionSpace, canonical
-from causalrl.scm.graph import CausalGraph
 
 
 def _cc(graph: CausalGraph, node: str) -> frozenset[str]:
@@ -229,6 +229,6 @@ def requires_experiment(graph: CausalGraph, treatment: Iterable[str], outcome: s
     already suffices. This is the "when to intervene" companion to POMIS's "where": :func:`pomis`
     narrows *which* intervention sets could be optimal, while this decides *whether* you must
     intervene at all. Delegates to the complete ID algorithm
-    (:func:`causalrl.identification.id_algorithm.is_identifiable_effect`).
+    (:func:`causalrl.identification.id_algorithm.is_identifiable`).
     """
-    return not is_identifiable_effect(graph, treatment, {outcome})
+    return not is_identifiable(graph, treatment, outcome)

@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from causalrl import certify_estimate
-from causalrl.identification.estimate import PolicyValueContrast
+from causalrl.bounds.decision import PolicyValueContrast
 from causalrl.interop.dowhy import policy_contrast_from_dowhy
 
 

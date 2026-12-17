@@ -23,7 +23,7 @@ def main() -> None:
 
     from causalrl import certify_policy
     from causalrl.data.dataset import ConfoundedTrajectoryDataset, Transition
-    from causalrl.scale.d3rlpy import to_mdp_dataset
+    from causalrl.interop.d3rlpy import to_mdp_dataset
 
     # A confounded 2-state contextual bandit: the paying action equals the state, but the behaviour
     # policy under-explores it, so the naive logged value understates the optimal policy.

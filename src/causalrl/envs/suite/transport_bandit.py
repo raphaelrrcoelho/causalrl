@@ -1,4 +1,4 @@
-"""Transportable confounded bandit: the M2 phase-diagram substrate, with two orthogonal knobs.
+"""Transportable confounded bandit: a phase-diagram substrate, with two orthogonal knobs.
 
 The failure modes of correlational RL are put on **separate variables** so a 2-D phase diagram over
 (confounding strength Gamma) x (covariate-shift magnitude) does not entangle them:
@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 _DC = 0.25  # confounding amplitude on Z (drives the Gamma axis)
 _DT = 0.20  # transport/shift amplitude on W (drives the shift axis)

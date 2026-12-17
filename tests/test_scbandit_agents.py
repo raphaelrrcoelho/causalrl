@@ -48,8 +48,8 @@ def test_act_returns_allowed_index_and_update_runs():
 def test_bounded_reward_updates_beta_posterior_fractionally():
     agent = BruteForceInterventionTS([{}], seed=0)
     agent.update({}, 0, 0.25)
-    assert agent._alpha[0] == 1.25
-    assert agent._beta[0] == 1.75
+    assert agent._posterior.alpha[0] == 1.25
+    assert agent._posterior.beta[0] == 1.75
 
 
 @pytest.mark.parametrize("reward", [-0.01, 1.01])

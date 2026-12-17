@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from causalrl.shaping import TabularMDP
+from causalrl.envs.tabular import TabularMDP
 
 
 def make_sparse_chain_mdp(length: int = 10, gamma: float = 0.9) -> TabularMDP:

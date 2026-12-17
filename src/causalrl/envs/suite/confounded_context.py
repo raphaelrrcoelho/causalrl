@@ -1,12 +1,12 @@
-"""Oracle confounded contextual bandit for the causal-MBRL M0 kill-gate.
+"""Oracle confounded contextual bandit: a known ``E[Y | do(A)]`` to test deconfounding against.
 
 A 2-context, 2-action bandit with a hidden confounder ``U`` on a backdoor path ``A <- U -> Y``.
 The optimal action is ``c_opt(c)`` (``= c``, or ``1 - c`` under ``shift``). The behavior policy is
 confounded (its action tracks ``U`` with probability ``gamma``), so the naive logged mean
 over-values the ``U``-aligned action. ``true_policy_value`` is the exact interventional value,
-marginalizing ``U`` — the ground truth for the kill-gate.
+marginalizing ``U`` — the ground truth a deconfounding agent is scored against.
 
-The SCM is carried on ``self.scm`` for the later (M1) discovery loop; the M0 experiment uses the
+The SCM is carried on ``self.scm`` for structure discovery; the oracle experiment uses the
 env's ``behavior_policy`` / ``step`` / ``true_policy_value`` directly (pure NumPy), not the SCM.
 """
 
@@ -20,8 +20,8 @@ import numpy as np
 import torch
 from torch.distributions import Bernoulli, Distribution, Uniform
 
-from causalrl.envs.base import CausalEnv
-from causalrl.scm.graph import CausalGraph
+from causalrl.envs.base import CausalEnv, seed_np_random
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 
@@ -29,7 +29,7 @@ from causalrl.scm.scm import StructuralCausalModel
 def _build_scm(shift: bool) -> StructuralCausalModel:
     """Confounded-bandit SCM: ``A <- U`` (confounded logging) and ``C, A, U -> Y`` (reward).
 
-    Structurally honest for M1 discovery: the backdoor path ``A <- U -> Y`` is the confounding,
+    Structurally honest for discovery: the backdoor path ``A <- U -> Y`` is the confounding,
     and ``C -> Y`` is the (observed) causal feature. ``A``'s in-SCM mechanism is the deterministic
     confounded-logging view (``A = U``); the env's ``behavior_policy`` adds the ``gamma`` mixing.
     """
@@ -68,25 +68,27 @@ class ConfoundedContextualBandit(CausalEnv):
         self.shift = bool(shift)
         self.action_space = gym.spaces.Discrete(2)
         self.observation_space = gym.spaces.Dict({"state": gym.spaces.Discrete(2)})
-        self._rng = np.random.default_rng(seed)
+        seed_np_random(self, seed)
         self._c = 0
         self._u = 0
+
+    def _confounders(self) -> dict[str, int]:
+        """This episode's hidden confounders, reported under ``info["confounders"]``."""
+        return {"u": self._u}
 
     def reset(  # type: ignore[override]
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[str, Any], dict[str, Any]]:
         super().reset(seed=seed)
-        if seed is not None:
-            self._rng = np.random.default_rng(seed)
-        self._c = int(self._rng.integers(0, 2))
-        self._u = int(self._rng.integers(0, 2))
-        return {"state": self._c}, {}
+        self._c = int(self.np_random.integers(0, 2))
+        self._u = int(self.np_random.integers(0, 2))
+        return {"state": self._c}, {"confounders": self._confounders()}
 
     def behavior_policy(self, observation: dict[str, Any]) -> int:
         """Confounded logging policy: play ``a = U`` with prob ``gamma``, else uniform."""
-        if self._rng.random() < self.gamma:
+        if self.np_random.random() < self.gamma:
             return self._u
-        return int(self._rng.integers(0, 2))
+        return int(self.np_random.integers(0, 2))
 
     def _reward_prob(self, c: int, a: int, u: int) -> float:
         c_opt = (1 - c) if self.shift else c
@@ -96,8 +98,14 @@ class ConfoundedContextualBandit(CausalEnv):
         self, action: int
     ) -> tuple[dict[str, Any], float, bool, bool, dict[str, Any]]:
         p = self._reward_prob(self._c, int(action), self._u)
-        reward = float(self._rng.random() < p)
-        return {"state": self._c}, reward, True, False, {"u": self._u}
+        reward = float(self.np_random.random() < p)
+        return (
+            {"state": self._c},
+            reward,
+            True,
+            False,
+            {"u": self._u, "confounders": self._confounders()},
+        )
 
     def true_policy_value(self, policy: Sequence[int]) -> float:
         """Exact interventional value of a deterministic ``policy`` (marginalizing U)."""
@@ -112,5 +120,5 @@ class ConfoundedContextualBandit(CausalEnv):
 def make_confounded_context_env(
     gamma: float = 0.9, shift: bool = False, seed: int | None = None
 ) -> ConfoundedContextualBandit:
-    """Factory for the M0 oracle confounded contextual bandit."""
+    """Factory for the oracle confounded contextual bandit."""
     return ConfoundedContextualBandit(gamma=gamma, shift=shift, seed=seed)

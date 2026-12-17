@@ -1,9 +1,9 @@
 """Simpson's-paradox bandit: an OBSERVED confounder Z on a back-door path A <- Z -> Y.
 
-A one-shot bandit where action 1 is better within each Z stratum and interventionally, yet the
-naive marginal ``E[Y | A]`` *reverses* (action 0 looks better) because Z confounds the action.
-An agent that back-door-adjusts for the observed Z recovers the interventional optimum; a naive
-marginal agent is fooled. This is the M0 (b) substrate: the causal win an *active*
+A one-shot bandit where action 1 is better within each Z stratum and interventionally, yet the naive
+marginal ``E[Y | A]`` *reverses* (action 0 looks better) because Z confounds the action. An agent
+that back-door-adjusts for the observed Z recovers the interventional optimum; a naive marginal
+agent is fooled. This is the substrate for the active-deconfounding test: the causal win an *active*
 deconfounded optimizer can achieve (unlike the certify-gated agent, whose ceiling is the behavior
 policy).
 
@@ -18,7 +18,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 # P(Y = 1 | A = a, Z = z), indexed [a, z].
 _P_REWARD = np.array([[0.6, 0.2], [0.7, 0.3]])

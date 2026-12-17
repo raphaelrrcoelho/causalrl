@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from causalrl.identification.estimate import PolicyValueContrast
+from causalrl.bounds.decision import PolicyValueContrast
 
 
 def test_from_binary_msm_only_sets_one_hot_targets():

@@ -3,9 +3,10 @@ from typing import Any
 
 import numpy as np
 
+from causalrl.agents._common import BetaPosterior, greedy_action
 from causalrl.agents.base import Agent
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.intervention_sets import pomis
-from causalrl.scm.graph import CausalGraph
 
 
 class _ArmSubsetThompsonSampling(Agent):
@@ -20,20 +21,14 @@ class _ArmSubsetThompsonSampling(Agent):
             raise ValueError("agent must be given at least one allowed arm")
         self.allowed = allowed
         self._local = {global_i: local_i for local_i, global_i in enumerate(allowed)}
-        self._alpha = np.ones(len(allowed))
-        self._beta = np.ones(len(allowed))
+        self._posterior = BetaPosterior(len(allowed))
         self._rng = np.random.default_rng(seed)
 
     def act(self, observation: dict[str, Any]) -> int:
-        samples = np.asarray(self._rng.beta(self._alpha, self._beta), dtype=np.float64)
-        return self.allowed[int(np.argmax(samples))]
+        return self.allowed[greedy_action(self._posterior.sample(self._rng))]
 
     def update(self, observation: dict[str, Any], action: int, reward: float) -> None:
-        if not 0.0 <= reward <= 1.0:
-            raise ValueError(f"reward must lie in [0, 1], got {reward}")
-        local = self._local[action]
-        self._alpha[local] += reward
-        self._beta[local] += 1.0 - reward
+        self._posterior.update(self._local[action], reward)
 
 
 class POMISThompsonSampling(_ArmSubsetThompsonSampling):

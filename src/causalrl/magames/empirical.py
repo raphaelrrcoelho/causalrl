@@ -8,12 +8,12 @@ resulting table is an estimate, and every downstream object in this module — t
 learners, the certificate — otherwise reads it as if it were the game itself.
 
 :class:`EmpiricalGame` is that table with its error kept attached. It materialises a
-:class:`~causalrl.games.CausalGame` from the means (so
+:class:`~causalrl.magames.game.CausalGame` from the means (so
 :func:`~causalrl.magames.learning.run_no_regret` and
 :func:`~causalrl.magames.cce.certify_cce_do` apply unchanged), and turns the standard errors
-into the :class:`~causalrl.magames.cce.PayoffError` those certificates accept. Handing that over is
-what keeps a certificate from claiming, off ``n`` simulated matches, something that is only true of
-the exact game::
+into the :class:`~causalrl.magames.cce.PayoffUncertainty` those certificates accept. Handing that
+over is what keeps a certificate from claiming, off ``n`` simulated matches, something that is only
+true of the exact game::
 
     empirical = EmpiricalGame.from_samples(pool, results)
     run = run_no_regret(empirical.to_game(), 20_000)
@@ -38,9 +38,9 @@ from itertools import product
 
 import numpy as np
 
-from causalrl.estimate._stats import norm_ppf
-from causalrl.games import CausalGame
-from causalrl.magames.cce import PayoffError
+from causalrl._stats import norm_ppf
+from causalrl.magames.cce import PayoffUncertainty
+from causalrl.magames.game import CausalGame
 from causalrl.magames.population import AgentType, PayoffTemplate, Population
 
 __all__ = ["EmpiricalGame"]
@@ -114,7 +114,7 @@ class EmpiricalGame:
             counts[profile] = observed.shape[0]
         return cls(pool, names, means, stderrs, counts)
 
-    def payoff_error(self, *, alpha: float = 0.05, functional_terms: int = 1) -> PayoffError:
+    def payoff_error(self, *, alpha: float = 0.05, functional_terms: int = 1) -> PayoffUncertainty:
         """The cellwise error bound this table licenses, at level ``alpha``.
 
         A normal interval on each cell's mean, Bonferroni-corrected over every (profile, agent)
@@ -132,7 +132,9 @@ class EmpiricalGame:
         widest = max((max(v, default=0.0) for v in self.stderrs.values()), default=0.0)
         z = float(norm_ppf(1.0 - alpha / (2.0 * max(cells, 1))))
         utility = z * widest
-        return PayoffError(utility=utility, functional=functional_terms * utility, alpha=alpha)
+        return PayoffUncertainty(
+            utility=utility, functional=functional_terms * utility, alpha=alpha
+        )
 
     def to_game(self) -> CausalGame:
         """Materialise the normal form over integer actions, using the estimated means as payoffs.

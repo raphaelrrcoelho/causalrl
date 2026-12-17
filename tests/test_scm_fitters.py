@@ -224,6 +224,7 @@ def test_anm_duck_typed_estimator_residual_round_trips():
     assert torch.allclose(recovered, value, rtol=0.0, atol=1e-4)
 
 
+@pytest.mark.slow
 def test_neural_fit_learns_a_nonlinear_mean():
     rng = np.random.default_rng(8)
     x = rng.uniform(-2.0, 2.0, size=4000)
@@ -248,6 +249,7 @@ def test_neural_fit_learns_a_nonlinear_mean():
     assert torch.equal(again.mechanism({"X": grid}, torch.zeros(32)), predicted)
 
 
+@pytest.mark.slow
 def test_neural_fit_residual_round_trips():
     # Same invariant through NeuralFit's _AdditiveHead route -- the noise must stay exactly
     # additive (net(parents) + noise) for invertible=True to be honest; Task 8 inverts noise

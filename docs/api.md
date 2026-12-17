@@ -11,7 +11,7 @@ The full-lifecycle agent front doors are `CausalMBRLAgent` (fit → act on confo
 
 ## Graphs
 
-::: causalrl.scm.graph.CausalGraph
+::: causalrl.graphs.causal_graph.CausalGraph
 
 ## Structural Causal Models
 
@@ -35,27 +35,27 @@ The full-lifecycle agent front doors are `CausalMBRLAgent` (fit → act on confo
 
 The pure-NumPy rollout arithmetic (no framework dependency):
 
-::: causalrl.agents.factored_advantage.factor_rewards
+::: causalrl.agents.cgfa.advantage.factor_rewards
 
-::: causalrl.agents.factored_advantage.factor_gae
+::: causalrl.agents.cgfa.advantage.factor_gae
 
-::: causalrl.agents.factored_advantage.blend_advantages
+::: causalrl.agents.cgfa.advantage.blend_advantages
 
-::: causalrl.agents.factored_advantage.factored_advantage
+::: causalrl.agents.cgfa.advantage.factored_advantage
 
-::: causalrl.agents.factored_advantage.FactoredAdvantageConfig
+::: causalrl.agents.cgfa.advantage.FactoredAdvantageConfig
 
 The `K`-head critic that makes it an algorithm (needs the `causalrl[torch]` extra):
 
-::: causalrl.agents.cgfa_critic.FactoredCritic
+::: causalrl.agents.cgfa.critic.FactoredCritic
 
-::: causalrl.agents.cgfa_critic.CGFACriticConfig
+::: causalrl.agents.cgfa.critic.CGFACriticConfig
 
-::: causalrl.agents.cgfa_critic.CGFAAdvantages
+::: causalrl.agents.cgfa.critic.CGFAAdvantages
 
-::: causalrl.agents.cgfa_critic.CGFALosses
+::: causalrl.agents.cgfa.critic.CGFALosses
 
-::: causalrl.agents.cgfa_critic.CGFAUpdateStats
+::: causalrl.agents.cgfa.critic.CGFAUpdateStats
 
 ## Intervention Sets
 
@@ -85,53 +85,55 @@ The `K`-head critic that makes it an algorithm (needs the `causalrl[torch]` extr
 
 ## Transportability
 
-::: causalrl.identification.transport.SelectionDiagram
+::: causalrl.transport.diagram.SelectionDiagram
 
-::: causalrl.identification.transport.transport_formula
+::: causalrl.transport.formula.transport_formula
 
-::: causalrl.identification.transport.is_transportable
+::: causalrl.transport.formula.is_transportable
 
-::: causalrl.identification.transport.transported_effect
+::: causalrl.transport.formula.transported_effect
 
-::: causalrl.identification.transport.is_backdoor_admissible
+::: causalrl.identification.criteria.is_backdoor_admissible
 
 ### General Transportability (sID)
 
-::: causalrl.identification.transport.transport_estimand
+::: causalrl.transport.formula.transport_estimand
 
-::: causalrl.identification.id_algorithm.identify_transport
+::: causalrl.transport.identify.identify_transport
 
-::: causalrl.identification.id_algorithm.is_transportable_effect
+::: causalrl.transport.identify.is_transportable_effect
 
-::: causalrl.identification.id_algorithm.estimate_transported_effect
+::: causalrl.transport.estimate.estimate_transported_effect
 
 ### Multiple Domains And Experiments (mz / meta)
 
-::: causalrl.identification.id_algorithm.Domain
+::: causalrl.transport.identify.Domain
 
-::: causalrl.identification.id_algorithm.identify_transport_general
+::: causalrl.transport.identify.identify_transport_general
 
-::: causalrl.identification.id_algorithm.is_transportable_general
+::: causalrl.transport.identify.is_transportable_general
 
-::: causalrl.identification.id_algorithm.estimate_transport_general
+::: causalrl.transport.estimate.estimate_transport_general
 
 ## General Identification (ID Algorithm)
 
 ::: causalrl.identification.id_algorithm.identify_effect
 
+::: causalrl.identification.id_algorithm.is_identifiable
+
 ::: causalrl.identification.id_algorithm.is_identifiable_effect
 
-::: causalrl.identification.id_algorithm.estimate_effect
+::: causalrl.identification.id_algorithm.is_gid_identifiable
 
-::: causalrl.identification.id_algorithm.Estimand
+::: causalrl.estimate.discrete.estimate_effect
+
+::: causalrl.identification.estimand.Estimand
 
 ### From Surrogate Experiments (gID)
 
 ::: causalrl.identification.id_algorithm.identify_effect_with_experiments
 
-::: causalrl.identification.id_algorithm.is_gid_identifiable
-
-::: causalrl.identification.id_algorithm.estimate_effect_with_experiments
+::: causalrl.estimate.discrete.estimate_effect_with_experiments
 
 ## Causal Discovery
 
@@ -149,13 +151,13 @@ The `K`-head critic that makes it an algorithm (needs the `causalrl[torch]` extr
 
 ## Causal Imitation Learning
 
-::: causalrl.imitation.is_imitable
+::: causalrl.identification.imitation.is_imitable
 
-::: causalrl.imitation.imitation_backdoor_set
+::: causalrl.identification.imitation.imitation_backdoor_set
 
-::: causalrl.imitation.CausalImitator
+::: causalrl.agents.imitation.CausalImitator
 
-::: causalrl.imitation.BehavioralCloning
+::: causalrl.agents.imitation.BehavioralCloning
 
 ## Causal Curriculum Learning
 
@@ -173,23 +175,23 @@ The `K`-head critic that makes it an algorithm (needs the `causalrl[torch]` extr
 
 ::: causalrl.shaping.causal_potential
 
-::: causalrl.shaping.value_iteration
+::: causalrl.envs.tabular.value_iteration
 
-::: causalrl.shaping.q_learning
+::: causalrl.envs.tabular.q_learning
 
-::: causalrl.shaping.TabularMDP
+::: causalrl.envs.tabular.TabularMDP
 
 ## Causal Game Theory
 
-::: causalrl.games.CausalGame
+::: causalrl.magames.game.CausalGame
 
-::: causalrl.games.pure_nash_equilibria
+::: causalrl.magames.game.pure_nash_equilibria
 
-::: causalrl.games.mixed_nash_equilibria
+::: causalrl.magames.game.mixed_nash_equilibria
 
-::: causalrl.games.best_response
+::: causalrl.magames.game.best_response
 
-::: causalrl.games.is_nash_equilibrium
+::: causalrl.magames.game.is_nash_equilibrium
 
 ## Exceptions
 
@@ -205,9 +207,15 @@ The `K`-head critic that makes it an algorithm (needs the `causalrl[torch]` extr
 
 ::: causalrl.exceptions.UnverifiedAssumptionError
 
+::: causalrl.exceptions.EstimandNotSupportedError
+
+::: causalrl.exceptions.KindNotLicensedError
+
+::: causalrl.exceptions.LowFidelityError
+
 ## Partial-Identification And OPE Bounds
 
-::: causalrl.identification.bounds.manski_bounds
+::: causalrl.bounds.partial.manski_bounds
 
 ::: causalrl.ope.bounds.ipw_sensitivity_bounds
 
@@ -229,23 +237,25 @@ The decision stack — certify whether a confounded / off-policy decision ("is a
 action 0?") is robust to hidden confounding, cheapest layer first. `certify_decision` is the
 one-call front door over the layers below.
 
-::: causalrl.identification.decision.certify_decision
+::: causalrl.bounds.decision.certify_decision
 
-::: causalrl.identification.decision.DecisionCertificate
+::: causalrl.bounds.decision.DecisionCertificate
 
-::: causalrl.identification.bounds.pivotality_certificate
+::: causalrl.bounds.partial.pivotality_certificate
 
-::: causalrl.identification.bounds.confounding_bias_bound
+::: causalrl.bounds.partial.confounding_bias_bound
 
-::: causalrl.identification.bounds.mi_flip_threshold
+::: causalrl.bounds.partial.mi_flip_threshold
 
-::: causalrl.identification.bounds.tipping_gamma
+::: causalrl.bounds.partial.tipping_gamma
 
 ## Unified Certificates (§5.2)
 
 ::: causalrl.certify.certificate.Certificate
 
 ::: causalrl.certify.adapters.as_certificate
+
+::: causalrl.certify.certificate.SupportsCertificate
 
 ## Identification-Aware Estimation (Phase 1)
 
@@ -261,13 +271,13 @@ one-call front door over the layers below.
 
 ::: causalrl.magames.empirical.EmpiricalGame
 
-::: causalrl.magames.cce.PayoffError
+::: causalrl.magames.cce.PayoffUncertainty
 
 ::: causalrl.magames.learning.run_no_regret
 
 ::: causalrl.magames.learning.NoRegretRun
 
-::: causalrl.agents.no_regret.NoRegretLearner
+::: causalrl.magames.no_regret.NoRegretLearner
 
 ::: causalrl.magames.equilibrium.certify_equilibrium
 
@@ -275,9 +285,9 @@ one-call front door over the layers below.
 
 ::: causalrl.magames.views.LinearGaussianPopulationEnv
 
-::: causalrl.agents.no_regret.RegretMatching
+::: causalrl.magames.no_regret.RegretMatching
 
-::: causalrl.agents.no_regret.MultiplicativeWeights
+::: causalrl.magames.no_regret.MultiplicativeWeights
 
 ## Scale & Streaming (Phase 3)
 
@@ -285,9 +295,9 @@ one-call front door over the layers below.
 
 ::: causalrl.bounds.streaming.stream_msm_bounds
 
-::: causalrl.backends.streaming.StreamingMoments
+::: causalrl.data.streaming.StreamingMoments
 
-::: causalrl.backends.streaming.WeightedStreamingRatio
+::: causalrl.data.streaming.WeightedStreamingRatio
 
 ## Interop & Scale (Phase 4)
 
@@ -295,15 +305,15 @@ one-call front door over the layers below.
 
 ::: causalrl.interop.sbi_numpyro.across_regimes
 
-::: causalrl.interop.columnar_sim.ColumnarSimulator
+::: causalrl.envs.columnar.ColumnarSimulator
 
-::: causalrl.interop.columnar_sim.simulator_from_callables
+::: causalrl.envs.columnar.simulator_from_callables
 
 ::: causalrl.ope.certify.certify_policy
 
-::: causalrl.scale.d3rlpy.certify_fqe
+::: causalrl.interop.d3rlpy.certify_fqe
 
-::: causalrl.scale.d3rlpy.policy_actions
+::: causalrl.interop.d3rlpy.policy_actions
 
 ## Set-Valued Interventions
 
@@ -329,6 +339,8 @@ one-call front door over the layers below.
 
 ::: causalrl.state.IdentityEncoder
 
+::: causalrl.state.VectorEncoder
+
 ::: causalrl.state.RBFEncoder
 
 ::: causalrl.state.FeatureTransition
@@ -336,6 +348,42 @@ one-call front door over the layers below.
 ::: causalrl.state.encode_batch
 
 ::: causalrl.agents.fitted.FittedQIteration
+
+## Causal Dynamics & State Abstraction
+
+::: causalrl.data.transitions.FactoredTransitions
+
+::: causalrl.data.transitions.collect_transitions
+
+::: causalrl.dynamics.graph.DynamicsGraph
+
+::: causalrl.dynamics.graph.EdgeTest
+
+::: causalrl.dynamics.graph.learn_dynamics_graph
+
+::: causalrl.dynamics.abstraction.StatePartition
+
+::: causalrl.dynamics.abstraction.partition_state
+
+::: causalrl.dynamics.abstraction.CausalStateAbstraction
+
+::: causalrl.dynamics.model.AdditiveNoiseDynamics
+
+::: causalrl.dynamics.model.fit_dynamics_model
+
+::: causalrl.envs.suite.factored.DistractorReachEnv
+
+## Counterfactual Data Augmentation
+
+::: causalrl.augment.coda.coda_augment
+
+::: causalrl.augment.coda.independent_components
+
+::: causalrl.augment.counterfactual.counterfactual_actions
+
+::: causalrl.augment.buffers.add_to_replay_buffer
+
+::: causalrl.augment.buffers.to_arrays
 
 ## Function-Valued Causal Bounds
 
@@ -362,37 +410,37 @@ one-call front door over the layers below.
 
 ## Identification, Transport & Discovery — Complete Reference
 
-::: causalrl.identification.counterfactual_bounds.CounterfactualBound
+::: causalrl.bounds.counterfactual.CounterfactualBound
 
-::: causalrl.identification.bounds.Interval
+::: causalrl.bounds.partial.Interval
 
-::: causalrl.identification.bounds.PivotalityCertificate
+::: causalrl.bounds.partial.PivotalityCertificate
 
-::: causalrl.identification.estimate.PolicyValueContrast
+::: causalrl.bounds.decision.PolicyValueContrast
 
-::: causalrl.identification.transport.TransportFormula
+::: causalrl.transport.formula.TransportFormula
 
-::: causalrl.identification.transport_regret.TransportRegretCertificate
+::: causalrl.transport.regret.TransportRegretCertificate
 
 ::: causalrl.identification.criteria.backdoor_adjustment_set
 
-::: causalrl.identification.decision.certify_estimate
+::: causalrl.bounds.decision.certify_estimate
 
 ::: causalrl.transport.estimate.certify_transported_policy_value
 
-::: causalrl.identification.bounds.confounding_bias_per_step_bounds
+::: causalrl.bounds.partial.confounding_bias_per_step_bounds
 
-::: causalrl.identification.counterfactual_bounds.counterfactual_interval
+::: causalrl.bounds.counterfactual.counterfactual_interval
 
-::: causalrl.identification.transport_regret.decision_abstain_mask
+::: causalrl.transport.regret.decision_abstain_mask
 
-::: causalrl.identification.transport_regret.decision_flip_rate
+::: causalrl.transport.regret.decision_flip_rate
 
-::: causalrl.identification.criteria.is_identifiable
+::: causalrl.identification.id_algorithm.is_identifiable
 
 ::: causalrl.discovery.orient
 
-::: causalrl.identification.transport_regret.transport_regret_certificate
+::: causalrl.transport.regret.transport_regret_certificate
 
 
 ## Structural Models & Data — Complete Reference
@@ -403,7 +451,7 @@ one-call front door over the layers below.
 
 ::: causalrl.scm.continuous.bayesian_fit.BayesianLinearFit
 
-::: causalrl.protocols.CausalEnvProtocol
+::: causalrl.envs.protocols.CausalEnvProtocol
 
 ::: causalrl.scm.continuous.mechanisms.ConditionalFlowMechanism
 
@@ -417,7 +465,7 @@ one-call front door over the layers below.
 
 ::: causalrl.data.logged.PositivityReport
 
-::: causalrl.protocols.DictNoiseLedger
+::: causalrl.envs.protocols.DictNoiseLedger
 
 ::: causalrl.scm.scm.ExogenousPosterior
 
@@ -443,15 +491,15 @@ one-call front door over the layers below.
 
 ::: causalrl.scm.fit.NodeFit
 
-::: causalrl.protocols.NoiseLedger
+::: causalrl.envs.protocols.NoiseLedger
 
-::: causalrl.protocols.NoisePosterior
+::: causalrl.envs.protocols.NoisePosterior
 
 ::: causalrl.scm.fitters.PoissonGLMFit
 
 ::: causalrl.regime.Regime
 
-::: causalrl.protocols.SCMCausalEnv
+::: causalrl.envs.protocols.SCMCausalEnv
 
 ::: causalrl.scm.fitters.TabularCPT
 
@@ -490,7 +538,7 @@ one-call front door over the layers below.
 
 ::: causalrl.magames.AgentType
 
-::: causalrl.agents.mbrl.BackdoorAdjustedAgent
+::: causalrl.agents.backdoor.BackdoorAdjustedAgent
 
 ::: causalrl.agents.scbandit.BruteForceInterventionTS
 
@@ -498,7 +546,7 @@ one-call front door over the layers below.
 
 ::: causalrl.envs.base.CausalEnv
 
-::: causalrl.agents.mbrl.CertifiedPolicyAgent
+::: causalrl.agents.certified.CertifiedPolicyAgent
 
 ::: causalrl.envs.suite.confounded_context.ConfoundedContextualBandit
 
@@ -514,17 +562,15 @@ one-call front door over the layers below.
 
 ::: causalrl.agents.deep_deconfounded.DeepDeconfoundedQ
 
-::: causalrl.agents.mbrl.DiscoveryBackdoorAgent
+::: causalrl.agents.backdoor.DiscoveryBackdoorAgent
 
 ::: causalrl.agents.scbandit.FixedSetThompsonSampling
 
-::: causalrl.agents.mbrl.FunctionApproxBackdoorAgent
+::: causalrl.agents.backdoor.FunctionApproxBackdoorAgent
 
-::: causalrl.agents.mbrl.GFormulaBackdoorAgent
+::: causalrl.agents.backdoor.GFormulaBackdoorAgent
 
 ::: causalrl.intervention.Intervention
-
-::: causalrl.magames.KindNotLicensedError
 
 ::: causalrl.magames.LearnerTopology
 
@@ -548,7 +594,7 @@ one-call front door over the layers below.
 
 ::: causalrl.envs.suite.scbandit.StructuralCausalBanditEnv
 
-::: causalrl.agents.mbrl.TransportBackdoorAgent
+::: causalrl.agents.backdoor.TransportBackdoorAgent
 
 ::: causalrl.envs.suite.transport_bandit.TransportableConfoundedBandit
 
@@ -579,52 +625,42 @@ one-call front door over the layers below.
 
 ::: causalrl.certify.Provenance
 
-::: causalrl.ope.sequential.SequentialValueEstimate
+::: causalrl.ope.longitudinal.SequentialValueEstimate
 
 ::: causalrl.certify.Witness
 
 ::: causalrl.bounds.continuous.certify_sensitivity_bounds
 
-::: causalrl.ope.sequential.certify_sequential_value
+::: causalrl.ope.longitudinal.certify_sequential_value
 
 ::: causalrl.eval.metrics.cumulative_regret
 
 ::: causalrl.estimate.estimators.estimate_ate
 
-::: causalrl.ope.sequential.estimate_sequential_value
+::: causalrl.ope.longitudinal.estimate_sequential_value
 
 ::: causalrl.eval.metrics.finite_horizon_regret
 
-::: causalrl.certify.identify_effect_certified
+::: causalrl.identification.id_algorithm.identify_effect_certified
 
-::: causalrl.certify.ipw_sensitivity_bounds_certified
+::: causalrl.ope.bounds.ipw_sensitivity_bounds_certified
 
 ::: causalrl.ope.ipw.ipw_value
 
-::: causalrl.certify.msm_policy_value_bounds_certified
+::: causalrl.ope.bounds.msm_policy_value_bounds_certified
 
 ::: causalrl.eval.benchmark.report_to_dict
 
 ::: causalrl.eval.harness.run_episodes
 
-::: causalrl.eval.mbrl_probe.run_m0_kill_gate
-
-::: causalrl.eval.mbrl_probe.run_m1_discovery_gate
-
-::: causalrl.eval.mbrl_probe.run_m1b_dtr_gate
-
-::: causalrl.eval.mbrl_probe.run_m2_phase_diagram
-
-::: causalrl.eval.mbrl_probe.run_m3_function_approx_gate
-
-::: causalrl.ope.sequential.sequential_ice_values
+::: causalrl.ope.longitudinal.sequential_ice_values
 
 
 ## Interop, Scale & Errors — Complete Reference
 
 ::: causalrl.interop.sbi_numpyro.PosteriorRegimeSampler
 
-::: causalrl.interop.columnar_sim.check_conformance
+::: causalrl.envs.columnar.check_conformance
 
 ::: causalrl.interop.causal_gym.from_causal_gym
 
@@ -654,13 +690,13 @@ one-call front door over the layers below.
 
 ::: causalrl.intervention.InterventionDomain
 
-::: causalrl.ope.sequential_test.confidence_sequence
+::: causalrl.ope.confidence_sequence.confidence_sequence
 
-::: causalrl.ope.sequential_test.ConfidenceSequence
+::: causalrl.ope.confidence_sequence.ConfidenceSequence
 
-::: causalrl.ope.sequential_test.sequential_policy_comparison
+::: causalrl.ope.confidence_sequence.sequential_policy_comparison
 
-::: causalrl.ope.sequential_test.SequentialVerdict
+::: causalrl.ope.confidence_sequence.SequentialVerdict
 
 ::: causalrl.scm.fidelity.certify_fitted_query
 

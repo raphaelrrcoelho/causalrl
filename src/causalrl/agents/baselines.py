@@ -1,8 +1,8 @@
-import math
 from typing import Any
 
 import numpy as np
 
+from causalrl.agents._common import UCB1Table, greedy_action, state_of
 from causalrl.agents.base import Agent, BatchAgent
 from causalrl.data.dataset import ConfoundedTrajectoryDataset
 
@@ -13,28 +13,17 @@ class OnlineOnlyUCB(Agent):
     def __init__(self, n_states: int, n_actions: int, seed: int | None = None) -> None:
         self.n_states = n_states
         self.n_actions = n_actions
-        self._counts = np.zeros((n_states, n_actions))
-        self._sums = np.zeros((n_states, n_actions))
-        self._t = 1
+        self._ucb = UCB1Table(n_states, n_actions)
         self._rng = np.random.default_rng(seed)
 
     def ingest_offline(self, dataset: ConfoundedTrajectoryDataset) -> None:
         """No-op: this baseline ignores offline data by design."""
 
     def act(self, observation: dict[str, Any]) -> int:
-        s = int(observation["state"])
-        untried = [a for a in range(self.n_actions) if self._counts[s, a] == 0]
-        if untried:
-            return int(self._rng.choice(untried))
-        means = self._sums[s] / self._counts[s]
-        bonus = np.sqrt(2.0 * math.log(self._t) / self._counts[s])
-        return int(np.argmax(np.asarray(means + bonus, dtype=np.float64)))
+        return self._ucb.act(state_of(observation), self._rng, range(self.n_actions))
 
     def update(self, observation: dict[str, Any], action: int, reward: float) -> None:
-        s = int(observation["state"])
-        self._counts[s, action] += 1.0
-        self._sums[s, action] += reward
-        self._t += 1
+        self._ucb.update(state_of(observation), action, reward)
 
 
 class NaiveOffline(BatchAgent):
@@ -52,5 +41,4 @@ class NaiveOffline(BatchAgent):
                 self._mean[s, a] = dataset.mean_reward(s, a)
 
     def act(self, observation: dict[str, Any]) -> int:
-        s = int(observation["state"])
-        return int(np.argmax(np.asarray(self._mean[s], dtype=np.float64)))
+        return greedy_action(self._mean[state_of(observation)])

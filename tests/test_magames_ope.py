@@ -8,13 +8,13 @@ numpy; fully local.
 
 from __future__ import annotations
 
+from causalrl.envs.protocols import CausalEnvProtocol
 from causalrl.estimate.compiler import certify_effect
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.magames.views import (
     LinearGaussianPopulationEnv,
     linear_gaussian_population_env,
 )
-from causalrl.protocols import CausalEnvProtocol
-from causalrl.scm.graph import CausalGraph
 
 
 def _view_graph() -> CausalGraph:

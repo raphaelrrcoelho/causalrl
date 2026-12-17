@@ -11,7 +11,7 @@ from causalrl.envs.suite.continuous_confounded import ContinuousConfoundedBandit
 from causalrl.envs.suite.seq_dtr import SequentialDTREnv
 from causalrl.envs.suite.simpson_bandit import SimpsonBandit
 from causalrl.envs.suite.transport_bandit import TransportableConfoundedBandit
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def test_backdoor_route_recovers_the_optimum() -> None:

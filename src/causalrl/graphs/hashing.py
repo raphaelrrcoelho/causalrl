@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def graph_hash(graph: CausalGraph) -> str:
@@ -12,7 +12,7 @@ def graph_hash(graph: CausalGraph) -> str:
     Order-independent (node and edge lists are sorted before hashing), direction-sensitive for
     directed edges, and symmetric for bidirected (latent-confounding) edges. Isolated nodes are
     part of the structure and change the digest. Used to fingerprint the graph a certificate was
-    computed against (provenance; invariant I8).
+    computed against (provenance).
     """
     nodes = sorted(str(n) for n in graph.nodes)
     directed = sorted((str(u), str(v)) for u, v in graph.directed_edges)

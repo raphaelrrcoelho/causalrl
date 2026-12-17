@@ -1,4 +1,4 @@
-"""Estimators for an identified back-door ATE ``E[Y | do(X=1)] - E[Y | do(X=0)]`` (§7.2).
+"""Estimators for an identified back-door ATE ``E[Y | do(X=1)] - E[Y | do(X=0)]``.
 
 Four estimators over a binary treatment ``X`` adjusting for an admissible set ``Z``:
 
@@ -24,20 +24,19 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 
-from causalrl.estimate._stats import norm_ppf
+from causalrl._stats import normal_ci
+from causalrl._typing import FloatArray
+from causalrl.bounds.partial import Interval
 from causalrl.estimate.nuisance import (
     Classifier,
     LogisticRegressor,
     Regressor,
     RidgeRegressor,
 )
-from causalrl.identification.bounds import Interval
 
 __all__ = ["EffectEstimate", "estimate_ate"]
 
-FloatArray = NDArray[np.float64]
 OutcomeFactory = Callable[[], Regressor]
 PropensityFactory = Callable[[], Classifier]
 _METHODS = ("plugin", "ipw", "aipw", "dml")
@@ -49,7 +48,7 @@ class EffectEstimate:
 
     ``overlap`` records ``min_propensity`` / ``max_propensity`` of the estimated propensity score
     (``nan`` for the propensity-free ``plugin`` estimator); a certifier downgrades to a hedge when
-    positivity is destroyed (I3). ``std_error``/``ci`` are influence-function based for ``aipw`` and
+    positivity is destroyed. ``std_error``/``ci`` are influence-function based for ``aipw`` and
     ``dml`` (the estimators with a valid asymptotic distribution); for ``plugin`` they are a coarse
     outcome-spread approximation and for ``ipw`` a self-normalised-weight approximation.
     """
@@ -80,11 +79,6 @@ def _prob1(model: Classifier, z: FloatArray) -> FloatArray:
 
 def _predict(model: Regressor, z: FloatArray) -> FloatArray:
     return np.asarray(model.predict(z), dtype=np.float64)
-
-
-def _ci(value: float, se: float, alpha: float) -> Interval:
-    z = float(norm_ppf(1.0 - alpha / 2.0))
-    return Interval(value - z * se, value + z * se)
 
 
 def _overlap(e_raw: FloatArray) -> dict[str, float]:
@@ -262,7 +256,7 @@ def estimate_ate(
     return EffectEstimate(
         value=value,
         std_error=se,
-        ci=_ci(value, se, alpha),
+        ci=normal_ci(value, se, alpha),
         alpha=alpha,
         n=n,
         method=method,

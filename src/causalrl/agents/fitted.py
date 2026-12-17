@@ -29,7 +29,8 @@ from typing import Any
 
 import numpy as np
 
-from causalrl.agents.base import BatchAgent
+from causalrl._typing import FloatArray
+from causalrl.agents._feature import FeatureBackupAgent
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -38,13 +39,13 @@ from causalrl.certify.certificate import (
     Kind,
     Provenance,
 )
-from causalrl.estimate.nuisance import Regressor, RidgeRegressor
-from causalrl.state import FeatureTransition, FloatArray, StateEncoder, unpack_transitions
+from causalrl.estimate.nuisance import Regressor
+from causalrl.state import FeatureTransition, StateEncoder, unpack_transitions
 
 __all__ = ["FittedQIteration"]
 
 
-class FittedQIteration(BatchAgent):
+class FittedQIteration(FeatureBackupAgent):
     """Finite-horizon fitted Q iteration over encoded state features.
 
     Backward induction, identical in shape to :class:`causalrl.DOVI`'s but with the table replaced
@@ -68,6 +69,11 @@ class FittedQIteration(BatchAgent):
     as that number. Rewards are not otherwise assumed bounded below.
     """
 
+    _unfit_message = (
+        "has no plan yet: call fit() after supplying transitions. Acting before fitting would "
+        "return the optimism cap for every action, which is an arbitrary tie, not a decision."
+    )
+
     def __init__(
         self,
         n_actions: int,
@@ -78,19 +84,9 @@ class FittedQIteration(BatchAgent):
         reward_max: float = 1.0,
         seed: int | None = None,
     ) -> None:
-        if n_actions < 1:
-            raise ValueError(f"n_actions={n_actions} must be at least 1")
-        if horizon < 1:
-            raise ValueError(f"horizon={horizon} must be at least 1")
-        self.n_actions = n_actions
-        self.horizon = horizon
-        self.encoder = encoder
+        super().__init__(n_actions, horizon, encoder, regressor=regressor, seed=seed)
         self.reward_max = float(reward_max)
-        self._make_regressor = regressor if regressor is not None else RidgeRegressor
-        self._buffer: list[FeatureTransition] = []
         self._models: dict[tuple[int, int], Regressor] = {}
-        self._fitted = False
-        self._rng = np.random.default_rng(seed)
 
     @property
     def is_certified(self) -> bool:
@@ -114,59 +110,6 @@ class FittedQIteration(BatchAgent):
             raise ValueError(f"step={step} must lie in [1, {self.horizon}]")
         return self.reward_max * (self.horizon - step + 1)
 
-    def observe(self, transition: FeatureTransition) -> None:
-        """Add one feature-typed transition to the buffer and invalidate the current plan."""
-        self._buffer.append(transition)
-        self._fitted = False
-
-    def buffered_transitions(self) -> tuple[FeatureTransition, ...]:
-        """The transitions observed so far and not yet discarded by a ``fit(transitions=...)``.
-
-        The online buffer is otherwise write-only: a caller driving this agent through
-        :meth:`observe_step` had no way to see what it had actually collected, which makes
-        "did my driver wire the hook up correctly" unanswerable without reaching into a private
-        attribute.
-        """
-        return tuple(self._buffer)
-
-    def observe_transition(self, state: int, action: int, next_state: int, done: bool) -> None:
-        """Refused: this agent's states are feature vectors, not indices.
-
-        The tabular hook is overridden rather than left as the inherited no-op, which would accept
-        the call and silently discard the transition. Encode the endpoints and call
-        :meth:`observe` with a :class:`~causalrl.state.FeatureTransition` instead.
-        """
-        raise NotImplementedError(
-            "FittedQIteration takes feature-typed transitions: the inherited "
-            "observe_transition(state: int, ...) hook cannot express a continuous state, and "
-            "accepting it here would silently drop the transition. Encode both endpoints with "
-            "this agent's encoder and call observe(FeatureTransition(...))."
-        )
-
-    def observe_step(
-        self,
-        observation: dict[str, Any],
-        action: int,
-        reward: float,
-        next_observation: dict[str, Any],
-        done: bool,
-    ) -> None:
-        """Encode both endpoints with this agent's encoder and buffer the transition.
-
-        The feature-space answer to the tabular hook above: a driver hands over raw observations
-        and the agent encodes them, so :func:`causalrl.eval.harness.run_episodes` can drive this
-        agent without knowing anything about its state representation.
-        """
-        self.observe(
-            FeatureTransition(
-                state=self.encoder.encode(observation),
-                action=action,
-                reward=float(reward),
-                next_state=self.encoder.encode(next_observation),
-                done=done,
-            )
-        )
-
     def fit(self, transitions: Sequence[FeatureTransition] | None = None) -> FittedQIteration:
         """Run the backward induction over ``transitions`` (or the observed buffer) and plan.
 
@@ -179,7 +122,7 @@ class FittedQIteration(BatchAgent):
 
         batch = unpack_transitions(self._buffer, encoder=self.encoder, n_actions=self.n_actions)
         states, next_states = batch.states, batch.next_states
-        actions, rewards, not_done = batch.actions, batch.rewards, batch.not_done
+        actions, rewards, not_done = batch.action_codes, batch.rewards, batch.not_done
 
         self._models = {}
         value_at_next = np.zeros(len(self._buffer), dtype=np.float64)
@@ -212,8 +155,7 @@ class FittedQIteration(BatchAgent):
     def q_values(self, observation: Mapping[str, Any], step: int = 1) -> FloatArray:
         """Capped Q values for every action at ``observation``, as a ``(n_actions,)`` array."""
         self._require_fit()
-        features = np.asarray(self.encoder.encode(observation), dtype=np.float64).reshape(1, -1)
-        return self._q_matrix(features, step)[0]
+        return self._q_matrix(self._encode_one(observation), step)[0]
 
     def value(self, observation: Mapping[str, Any], step: int = 1) -> float:
         """``max_a Q_step(observation, a)`` — the fitted value at this observation."""
@@ -225,19 +167,7 @@ class FittedQIteration(BatchAgent):
         The step is read from ``observation["t"]`` (0-indexed, as the shipped environments emit it)
         and clamped to the horizon, matching :meth:`causalrl.DOVI.act`.
         """
-        step = min(int(observation.get("t", 0)) + 1, self.horizon)
-        scores = self.q_values(observation, step)
-        best = float(scores.max())
-        winners = [a for a in range(self.n_actions) if scores[a] >= best - 1e-12]
-        return int(self._rng.choice(winners))
-
-    def _require_fit(self) -> None:
-        if not self._fitted:
-            raise RuntimeError(
-                "FittedQIteration has no plan yet: call fit() after supplying transitions. "
-                "Acting before fitting would return the optimism cap for every action, which is "
-                "an arbitrary tie rather than a decision."
-            )
+        return self._break_tie(self.q_values(observation, self._step_of(observation)))
 
     def certificate(self) -> Certificate:
         """An ``EMPIRICAL`` certificate recording exactly which guarantee was given up.

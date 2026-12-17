@@ -1,13 +1,14 @@
-"""Graph utilities home (plan §4 ``graphs/``).
+"""Causal graphs: the :class:`CausalGraph` type every other package builds on, plus hashing.
 
-A leaf package. Phase 0 provides certificate-provenance hashing plus a re-export of the shipped
-:class:`~causalrl.scm.graph.CausalGraph`. Migrating the graph *types* into this package is a later
-minor; for now this is the hashing home, added as a re-export shim rather than a code move (I9).
+A leaf package -- it imports nothing else from :mod:`causalrl` but the exceptions -- so any module
+may depend on it. :class:`CausalGraph` lives in :mod:`.causal_graph` (moved here from
+``causalrl.scm.graph`` in 3.1.0; the old path is a deprecated alias) and :func:`graph_hash`, the
+certificate-provenance fingerprint, in :mod:`.hashing`.
 """
 
 from __future__ import annotations
 
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.graphs.hashing import graph_hash
-from causalrl.scm.graph import CausalGraph
 
 __all__ = ["CausalGraph", "graph_hash"]

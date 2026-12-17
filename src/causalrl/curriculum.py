@@ -15,9 +15,9 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from causalrl.envs.tabular import TabularMDP, q_learning_episode
 from causalrl.exceptions import CausalGraphError
-from causalrl.scm.graph import CausalGraph
-from causalrl.shaping import TabularMDP
+from causalrl.graphs.causal_graph import CausalGraph
 
 __all__ = [
     "PrerequisiteLearner",
@@ -93,7 +93,8 @@ def curriculum_q_learning(
     on the sparse target alone struggles to find. Returns the greedy policy on the target task.
 
     Faithful to Y. Bengio, J. Louradour, R. Collobert, J. Weston, *Curriculum Learning*, ICML 2009;
-    the Q-learning update matches :func:`causalrl.shaping.q_learning`. No external code is ported.
+    each stage runs :func:`causalrl.envs.tabular.q_learning_episode`. No external code is
+    ported.
     """
     if not tasks:
         raise CausalGraphError("curriculum must contain at least one task")
@@ -102,16 +103,7 @@ def curriculum_q_learning(
     q = np.zeros((target.n_states, target.n_actions))
     for task in tasks:
         for _ in range(episodes_per_task):
-            s = 0
-            for _ in range(4 * task.n_states):
-                if s in task.terminals:
-                    break
-                if rng.random() < epsilon:
-                    a = int(rng.integers(0, task.n_actions))
-                else:
-                    a = int(np.argmax(q[s]))
-                s_next = task.transitions[(s, a)]
-                bootstrap = 0.0 if s_next in task.terminals else float(np.max(q[s_next]))
-                q[s, a] += alpha * (task.rewards[(s, a)] + task.gamma * bootstrap - q[s, a])
-                s = s_next
+            q_learning_episode(
+                task, q, rng, alpha=alpha, epsilon=epsilon, max_steps=4 * task.n_states
+            )
     return {s: int(np.argmax(q[s])) for s in range(target.n_states) if s not in target.terminals}

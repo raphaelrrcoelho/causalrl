@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from causalrl.identification.bounds import Interval, manski_bounds, tipping_gamma
+from causalrl.bounds.partial import Interval, manski_bounds, tipping_gamma
 from causalrl.ope.bounds import (
     ipw_sensitivity_bounds,
     msm_contribution_bounds,

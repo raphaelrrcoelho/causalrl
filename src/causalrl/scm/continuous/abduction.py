@@ -1,7 +1,7 @@
-"""Posterior abduction for continuous mechanisms (plan §7.1); torch, behind the ``[torch]`` extra.
+"""Posterior abduction for continuous mechanisms; torch, behind the ``[torch]`` extra.
 
-Two ways into the Phase-0 ``NoisePosterior`` protocol
-(:class:`causalrl.protocols.NoisePosterior`):
+Two ways into the ``NoisePosterior`` protocol
+(:class:`causalrl.envs.protocols.NoisePosterior`):
 
 * **Exact** (``abduct_location_scale``) — for an invertible location-scale mechanism the exogenous
   noise is recovered exactly by inversion, so a black-box abduction reproduces the exact-known
@@ -9,7 +9,7 @@ Two ways into the Phase-0 ``NoisePosterior`` protocol
   ``kind=IDENTIFIED``.
 * **Amortized VI** (``AmortizedGaussianAbduction``) — a Gaussian encoder ``q(u | parents, y)``
   trained by ELBO (standard-normal prior) for general, non-invertible mechanisms; returns an
-  ``AmortizedNoisePosterior``. Such counterfactuals are ``kind=EMPIRICAL`` (I2).
+  ``AmortizedNoisePosterior``. Such counterfactuals are ``kind=EMPIRICAL``.
 
 ``posterior_predictive_check`` reconstructs the outcome from a posterior noise draw; the result is
 attached to the certificate as a checkable assumption.
@@ -198,7 +198,7 @@ def certify_counterfactual(
 ) -> Certificate:
     """Wrap a counterfactual query in a certificate.
 
-    ``kind`` is IDENTIFIED for the exact-inversion path and EMPIRICAL for amortized VI (I2); the PPC
+    ``kind`` is IDENTIFIED for the exact-inversion path and EMPIRICAL for amortized VI; the PPC
     is recorded as a checkable assumption.
     """
     method = "exact-inversion" if exact else "amortized-vi"

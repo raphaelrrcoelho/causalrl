@@ -14,6 +14,8 @@ import warnings
 import numpy as np
 import pytest
 
+from causalrl.bounds.decision import DecisionCertificate, certify_decision
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import Certificate, Kind
 from causalrl.certify.routines import (
     identify_effect_certified,
@@ -21,9 +23,9 @@ from causalrl.certify.routines import (
     msm_policy_value_bounds_certified,
 )
 from causalrl.estimate.compiler import certify_effect
-from causalrl.identification.bounds import Interval
-from causalrl.identification.decision import DecisionCertificate, certify_decision
-from causalrl.identification.id_algorithm import Estimand, identify_effect
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.identification.estimand import Estimand
+from causalrl.identification.id_algorithm import identify_effect
 from causalrl.ope.bounds import (
     ipw_sensitivity_bounds,
     msm_contribution_bounds,
@@ -31,7 +33,6 @@ from causalrl.ope.bounds import (
     msm_policy_value_bounds,
     msm_stratified_bounds,
 )
-from causalrl.scm.graph import CausalGraph
 
 _Y = [1.0, 2.0, 3.0, 4.0]
 _E = [0.5, 0.4, 0.6, 0.5]

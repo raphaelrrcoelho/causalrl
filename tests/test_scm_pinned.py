@@ -5,9 +5,9 @@ import pytest
 import torch
 
 from causalrl.exceptions import NotIdentifiableError
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.fit import fit_scm
 from causalrl.scm.fitters import ANMFit, PinnedMechanism, TabularCPT
-from causalrl.scm.graph import CausalGraph
 
 Tensor = torch.Tensor
 _GRAPH = CausalGraph(directed_edges=[("X", "Y")])

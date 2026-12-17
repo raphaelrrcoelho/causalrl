@@ -2,7 +2,7 @@
 
 from torch.distributions import Normal
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import LinearGaussianMechanism
 from causalrl.scm.scm import ExogenousPosterior, StructuralCausalModel
 

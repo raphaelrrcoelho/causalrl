@@ -9,7 +9,7 @@ repo_name: raphaelrrcoelho/causalrl
 exclude_docs: |
   superpowers/
   frontier/
-  equilibrium_counterfactuals/
+  dev/
 
 theme:
   name: material
@@ -48,6 +48,10 @@ nav:
   - Interop (DoWhy / EconML): interop.md
   - Scale (d3rlpy): scale.md
   - Task Guides: guides.md
+  - Results:
+      - Causal MBRL agent: results/causal-mbrl.md
+      - Real data (a deliberate negative): results/real-data.md
+  - Migrating to 3.1: migration-3.1.md
   - Migrating to 2.0: migration-2.0.md
   - Assumption Glossary: assumptions.md
   - API Reference: api.md

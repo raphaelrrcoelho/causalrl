@@ -1,4 +1,4 @@
-"""Equilibrium-vs-unrolling comparator for cyclic SCMs (experimental; plan §11).
+"""Equilibrium-vs-unrolling comparator for cyclic SCMs (experimental).
 
 A cyclic SCM has two natural interventional semantics: the **equilibrium** ``do`` (replace the
 mechanism, re-solve the fixed point) and the **unrolled** ``do`` (run the dynamics
@@ -31,6 +31,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
+from causalrl._typing import FloatArray
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -40,7 +41,7 @@ from causalrl.certify.certificate import (
     Provenance,
     Witness,
 )
-from causalrl.experimental.cyclic.scm import FloatArray, LinearCyclicSCM
+from causalrl.experimental.cyclic.scm import LinearCyclicSCM
 
 _METHOD = "compare_equilibrium_unrolling"
 

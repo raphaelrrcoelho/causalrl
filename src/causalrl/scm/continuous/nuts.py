@@ -1,5 +1,5 @@
 # pyright: reportMissingImports=false, reportUnknownMemberType=false, reportUnknownVariableType=false, reportUnknownArgumentType=false
-"""NUTS / NumPyro posterior abduction (plan §7.1, deferred Phase-1 item).
+"""NUTS / NumPyro posterior abduction.
 
 The slow, sampling-based counterpart to the amortized-VI encoder in
 :mod:`causalrl.scm.continuous.abduction`: a No-U-Turn Sampler (Hoffman & Gelman, 2014) draws the
@@ -7,7 +7,7 @@ exact posterior over a mechanism's exogenous noise given an observed outcome. It
 **wherever the mechanism forward map is written in JAX** (``jax.numpy``), which is the regime
 NumPyro requires — so the forward is passed as a JAX callable ``forward(parents, u) -> mean``,
 decoupled from the torch mechanism library. Counterfactuals built on it are ``kind=EMPIRICAL``
-(sampling evidence), as for VI (I2).
+(sampling evidence), as for VI.
 
 Optional backend, behind the ``[numpyro]`` extra: NumPyro (and its JAX dependency) is imported
 lazily inside :func:`abduct_nuts` — never at import time — so this module loads without it, and a
@@ -22,8 +22,8 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 
+from causalrl._typing import FloatArray
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -39,7 +39,6 @@ __all__ = [
     "nuts_posterior_predictive_check",
 ]
 
-FloatArray = NDArray[np.float64]
 # A JAX-expressible forward map ``forward(parent_values, u) -> mean`` (elementwise over units).
 JaxForward = Callable[[Mapping[str, Any], Any], Any]
 
@@ -130,7 +129,7 @@ def nuts_posterior_predictive_check(
 def certify_nuts_counterfactual(
     claim: str, ppc: dict[str, float], *, alpha: float | None = None
 ) -> Certificate:
-    """Wrap a NUTS-abducted counterfactual in an ``EMPIRICAL`` certificate (sampling evidence; I2).
+    """Wrap a NUTS-abducted counterfactual in an ``EMPIRICAL`` certificate (sampling evidence).
 
     The posterior-predictive check is recorded as a checkable assumption.
     """

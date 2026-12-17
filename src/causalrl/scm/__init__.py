@@ -13,7 +13,7 @@ from __future__ import annotations
 from importlib import import_module as _import_module
 from typing import TYPE_CHECKING
 
-from causalrl.scm.graph import CausalGraph  # torch-free; safe to import eagerly
+from causalrl.graphs.causal_graph import CausalGraph  # torch-free; safe to import eagerly
 
 if TYPE_CHECKING:  # for type checkers / IDEs only; not executed at runtime
     from causalrl.scm.continuous.bayesian_fit import BayesianLinearFit

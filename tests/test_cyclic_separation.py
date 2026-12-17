@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 from causalrl.experimental.cyclic import CyclicCausalGraph, sigma_separated
-from causalrl.identification._separation import d_separated
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.graphs.separation import d_separated
 
 
 def _random_dag_edges(

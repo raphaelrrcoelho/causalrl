@@ -1,7 +1,7 @@
 import pytest
 
 from causalrl.exceptions import CausalGraphError
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def make_chain() -> CausalGraph:

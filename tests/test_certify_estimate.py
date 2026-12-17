@@ -16,7 +16,7 @@ from causalrl import (
     certify_estimate,
     msm_contribution_bounds,
 )
-from causalrl.identification.estimate import PolicyValueContrast
+from causalrl.bounds.decision import PolicyValueContrast
 
 
 def test_one_hot_contrast_matches_certify_decision_msm():

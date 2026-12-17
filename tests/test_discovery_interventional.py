@@ -9,7 +9,7 @@ from torch.distributions import Bernoulli, Distribution, Uniform
 
 from causalrl.discovery import discover, discover_interventional
 from causalrl.exceptions import CausalGraphError
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 

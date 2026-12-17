@@ -3,10 +3,11 @@ from typing import Any, Literal
 
 import numpy as np
 
+from causalrl.agents._common import state_of, step_of
 from causalrl.agents.base import Agent
-from causalrl.agents.primitives import bounds_table
 from causalrl.data.dataset import ConfoundedTrajectoryDataset
 from causalrl.exceptions import UnverifiedAssumptionError
+from causalrl.ope.bounds import bounds_table
 
 TransitionAssumption = Literal["unknown", "unconfounded"]
 
@@ -116,8 +117,8 @@ class DOVI(Agent):
         return float(self._q[h, state, action])
 
     def act(self, observation: dict[str, Any]) -> int:
-        s = int(observation["state"])
-        h = min(int(observation.get("t", 0)) + 1, self.horizon)
+        s = state_of(observation)
+        h = step_of(observation, self.horizon)
         if self._q is None:
             self._q = self._plan()
         scores = self._q[h, s]
@@ -126,7 +127,7 @@ class DOVI(Agent):
         return int(self._rng.choice(winners))
 
     def update(self, observation: dict[str, Any], action: int, reward: float) -> None:
-        s = int(observation["state"])
+        s = state_of(observation)
         self._counts[s, action] += 1.0
         self._sums[s, action] += reward
         self._t += 1

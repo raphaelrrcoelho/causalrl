@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from causalrl.identification.bounds import Interval
+from causalrl.bounds.partial import Interval
 from causalrl.interop.sbi_numpyro import (
     PosteriorRegimeSampler,
     across_regimes,

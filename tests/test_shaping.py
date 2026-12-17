@@ -5,7 +5,8 @@ from __future__ import annotations
 import numpy as np
 
 from causalrl.envs.suite.shaping import make_sparse_chain_mdp
-from causalrl.shaping import apply_potential_shaping, causal_potential, value_iteration
+from causalrl.envs.tabular import value_iteration
+from causalrl.shaping import apply_potential_shaping, causal_potential
 
 
 def test_value_iteration_solves_the_chain() -> None:

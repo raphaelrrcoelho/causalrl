@@ -4,9 +4,9 @@
 realized joint distribution over action profiles — "what a no-regret population drives to 0" — and
 :func:`~causalrl.magames.cce.certify_cce_do` turns that measured value into a finite-time
 certificate. :func:`run_no_regret` supplies the population: it plays the game for ``rounds`` rounds
-with one :class:`~causalrl.agents.no_regret.NoRegretLearner` per free agent and returns the realized
-empirical joint in exactly the form those two functions already accept, plus the trace of the
-measured regret along the way.
+with one :class:`~causalrl.magames.no_regret.NoRegretLearner` per free agent and returns the
+realized empirical joint in exactly the form those two functions already accept, plus the trace of
+the measured regret along the way.
 
 Why the loop closes: each learner's external regret grows sublinearly, so the *time-averaged*
 maximal deviation gain — which is what :func:`~causalrl.magames.cce.cce_regret` computes — vanishes,
@@ -14,7 +14,7 @@ and the empirical joint approaches the coarse-correlated-equilibrium set of the 
 ``do``-intervened) game. That convergence is the classical no-regret/CCE correspondence (J. Hannan,
 *Approximation to Bayes Risk in Repeated Play*, 1957; N. Cesa-Bianchi, G. Lugosi, *Prediction,
 Learning, and Games*, CUP 2006, §7.4); the two learners are cited on
-:mod:`causalrl.agents.no_regret`. No external code is ported.
+:mod:`causalrl.magames.no_regret`. No external code is ported.
 
 The dynamics are simultaneous independent learners
 (:attr:`~causalrl.magames.population.LearnerTopology.INDEPENDENT_LEARNERS`), whatever a
@@ -30,10 +30,10 @@ from typing import Literal
 
 import numpy as np
 
-from causalrl.agents.no_regret import MultiplicativeWeights, NoRegretLearner, RegretMatching
-from causalrl.games import CausalGame
-from causalrl.magames._lp import FloatArray
+from causalrl._typing import FloatArray
 from causalrl.magames.cce import cce_polytope, cce_regret
+from causalrl.magames.game import CausalGame
+from causalrl.magames.no_regret import MultiplicativeWeights, NoRegretLearner, RegretMatching
 from causalrl.magames.population import Population
 
 __all__ = ["NoRegretAlgorithm", "NoRegretRun", "run_no_regret"]
@@ -166,8 +166,8 @@ def run_no_regret(
     :func:`~causalrl.magames.cce.cce_polytope` applies, so the returned run is feasible for the
     intervened polytope by construction.
 
-    ``algorithm`` selects :class:`~causalrl.agents.no_regret.RegretMatching` (parameter-free) or
-    :class:`~causalrl.agents.no_regret.MultiplicativeWeights` (Hedge; ``learning_rate`` defaults to
+    ``algorithm`` selects :class:`~causalrl.magames.no_regret.RegretMatching` (parameter-free) or
+    :class:`~causalrl.magames.no_regret.MultiplicativeWeights` (Hedge; ``learning_rate`` defaults to
     the theory rate for this horizon and the agent's own payoff range). ``explore`` mixes in uniform
     play, ``trace_points`` sets how many log-spaced horizons the regret trace records.
 

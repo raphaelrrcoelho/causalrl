@@ -1,6 +1,7 @@
 from typing import Any
 
 from causalrl.agents.base import Agent
+from causalrl.data.rollout import iter_steps
 
 
 def run_episodes(agent: Agent, env: Any, n_episodes: int, seed: int) -> list[float]:
@@ -13,19 +14,13 @@ def run_episodes(agent: Agent, env: Any, n_episodes: int, seed: int) -> list[flo
     (terminal-reward envs put it all on the last step).
     """
     returns: list[float] = []
-    obs, _ = env.reset(seed=seed)
-    for ep in range(n_episodes):
-        if ep > 0:
-            obs, _ = env.reset()
-        done = False
-        ep_return = 0.0
-        while not done:
-            action = agent.act(obs)
-            next_obs, reward, terminated, truncated, _info = env.step(action)
-            done = bool(terminated or truncated)
-            agent.update(obs, action, float(reward))
-            agent.observe_step(obs, action, float(reward), next_obs, done)
-            obs = next_obs
-            ep_return += float(reward)
-        returns.append(ep_return)
+    ep_return = 0.0
+    for step in iter_steps(env, agent.act, n_episodes=n_episodes, seed=seed):
+        done = step.terminated or step.truncated
+        agent.update(step.observation, step.action, step.reward)
+        agent.observe_step(step.observation, step.action, step.reward, step.next_observation, done)
+        ep_return += step.reward
+        if done:
+            returns.append(ep_return)
+            ep_return = 0.0
     return returns

@@ -1,12 +1,12 @@
-"""Equilibrium certificates for causal games (plan §8.1).
+"""Equilibrium certificates for causal games.
 
 :func:`certify_equilibrium` certifies that a pure profile is a (tol-)Nash equilibrium of a
-:class:`~causalrl.games.CausalGame`, optionally **under an intervention** ``do`` that fixes some
-agents' actions (a policy intervention): the profile is *robust* iff every free agent still best-
-responds when the intervened agents are forced. The check is exact on finite games (best responses),
-so a single-learner topology may claim ``IDENTIFIED``; other topologies are capped at ``EMPIRICAL``
-(I2). Requesting a ``Kind`` the topology does not license is refused up front (I2 / acceptance d) —
-never silently downgraded to a mislabelled certificate.
+:class:`~causalrl.magames.game.CausalGame`, optionally **under an intervention** ``do`` that fixes
+some agents' actions (a policy intervention): the profile is *robust* iff every free agent still
+best- responds when the intervened agents are forced. The check is exact on finite games (best
+responses), so a single-learner topology may claim ``IDENTIFIED``; other topologies are capped at
+``EMPIRICAL`` Requesting a ``Kind`` the topology does not license is refused up front — never
+silently downgraded to a mislabelled certificate.
 """
 
 from __future__ import annotations
@@ -22,15 +22,12 @@ from causalrl.certify.certificate import (
     Provenance,
     Witness,
 )
-from causalrl.games import CausalGame
+from causalrl.exceptions import KindNotLicensedError
 from causalrl.graphs import graph_hash
+from causalrl.magames.game import CausalGame
 from causalrl.magames.population import LearnerTopology, topology_max_kind
 
 __all__ = ["KindNotLicensedError", "certify_equilibrium"]
-
-
-class KindNotLicensedError(TypeError):
-    """Raised when a stronger ``Kind`` is requested than the learner topology licenses (I2)."""
 
 
 def _max_regret(
@@ -66,10 +63,10 @@ def certify_equilibrium(
     """Certify ``profile`` is a robust (tol-)Nash equilibrium of ``game``, optionally under ``do``.
 
     ``do`` fixes the given agents' actions; the remaining *free* agents must each best-respond
-    within ``tol`` for the profile to be certified. ``kind`` is capped by ``topology`` (I2). If
+    within ``tol`` for the profile to be certified. ``kind`` is capped by ``topology``. If
     ``require_kind`` is stronger than the topology licenses (e.g. ``IDENTIFIED`` under
     ``INDEPENDENT_LEARNERS``), raise :class:`KindNotLicensedError` — the requested guarantee is not
-    available, so no certificate is returned (acceptance d).
+    available, so no certificate is returned.
     """
     kind = topology_max_kind(topology)
     if require_kind is Kind.IDENTIFIED and kind is not Kind.IDENTIFIED:

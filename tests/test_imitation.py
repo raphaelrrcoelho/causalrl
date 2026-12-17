@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from causalrl.agents.imitation import BehavioralCloning, CausalImitator
 from causalrl.envs.suite.imitation import (
     ImitationEnv,
     generate_demonstrations,
@@ -12,12 +13,7 @@ from causalrl.envs.suite.imitation import (
     make_unconfounded_observed_diagram,
 )
 from causalrl.exceptions import CausalGraphError
-from causalrl.imitation import (
-    BehavioralCloning,
-    CausalImitator,
-    imitation_backdoor_set,
-    is_imitable,
-)
+from causalrl.identification.imitation import imitation_backdoor_set, is_imitable
 
 
 def test_imitable_when_confounder_is_observed() -> None:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import Certificate, Kind
 from causalrl.conformal.core import (
     certify_conformal_interval,
@@ -20,7 +21,6 @@ from causalrl.conformal.core import (
     split_conformal_interval,
 )
 from causalrl.data.dataset import ConfoundedTrajectoryDataset, Transition
-from causalrl.identification.bounds import Interval
 
 
 def _split_bandit_log() -> ConfoundedTrajectoryDataset:

@@ -10,7 +10,7 @@ Install the optional dependency with `pip install causalrl[scale]`.
 
 | Step | Tool |
 |---|---|
-| Bring confounded logs into a trainer | `causalrl.scale.d3rlpy.to_mdp_dataset` |
+| Bring confounded logs into a trainer | `causalrl.interop.d3rlpy.to_mdp_dataset` |
 | Learn a policy at scale | d3rlpy (CQL, BCQ, …) |
 | Certify the learned policy vs. behaviour | `causalrl.certify_policy` |
 
@@ -19,7 +19,7 @@ import numpy as np
 from d3rlpy.algos import DiscreteCQLConfig
 
 from causalrl import certify_policy
-from causalrl.scale.d3rlpy import to_mdp_dataset
+from causalrl.interop.d3rlpy import to_mdp_dataset
 
 # `dataset` is a causalrl ConfoundedTrajectoryDataset (e.g. from causalrl.generate_logs)
 algo = DiscreteCQLConfig().create()

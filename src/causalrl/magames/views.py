@@ -1,11 +1,11 @@
-"""A synthetic per-agent environment for one ego inside a fixed population (plan §8.1).
+"""A synthetic per-agent environment for one ego inside a fixed population.
 
 :class:`LinearGaussianPopulationEnv` is a hand-written data-generating process — *not* a learner —
-exposed as a :class:`~causalrl.protocols.CausalEnvProtocol` (``sample`` / ``do`` producing a
-:class:`~causalrl.data.trajectory.TrajectoryLog`), so the Phase-1 estimation machinery applies to it
+exposed as a :class:`~causalrl.envs.protocols.CausalEnvProtocol` (``sample`` / ``do`` producing a
+:class:`~causalrl.data.trajectory.TrajectoryLog`), so the estimation machinery applies to it
 directly. The co-players are (context-dependent) mechanisms; an observed context confounds the ego's
 logging action, so this is the *single-learner-in-a-fixed-population* topology in which the ego's
-action effect is back-door identified — and a Phase-1 DR estimate matches the Monte-Carlo ground
+action effect is back-door identified — and a doubly robust estimate matches the Monte-Carlo ground
 truth (``do``). numpy only, no torch: Gaussian context and reward noise, Bernoulli actions.
 
 For the learning side of a population — agents that actually update from payoffs — see
@@ -19,15 +19,13 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 
+from causalrl._typing import FloatArray
 from causalrl.data.trajectory import TrajectoryLog
-from causalrl.protocols import NoiseLedger
+from causalrl.envs.protocols import NoiseLedger
 from causalrl.regime import Regime
 
 __all__ = ["LinearGaussianPopulationEnv", "linear_gaussian_population_env"]
-
-FloatArray = NDArray[np.float64]
 
 
 def _sigmoid(x: FloatArray) -> FloatArray:

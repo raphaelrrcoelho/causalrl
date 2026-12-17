@@ -1,4 +1,4 @@
-"""Split / weighted conformal prediction intervals (plan §7.4).
+"""Split / weighted conformal prediction intervals.
 
 Distribution-free finite-sample coverage: given exchangeable calibration nonconformity scores, the
 conformal quantile yields an interval whose marginal coverage is at least ``1 - alpha``. Provided:
@@ -28,6 +28,7 @@ from typing import TypeVar
 
 import numpy as np
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify.certificate import (
     Assumption,
     Certificate,
@@ -37,7 +38,6 @@ from causalrl.certify.certificate import (
     Provenance,
 )
 from causalrl.data.logged import LoggedDecisions, PositivityReport
-from causalrl.identification.bounds import Interval
 
 ActionT = TypeVar("ActionT")
 

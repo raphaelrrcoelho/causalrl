@@ -5,8 +5,8 @@ from the plain reweighting estimate to the certificate a deployment decision can
 
 * :mod:`.ipw` — :func:`~causalrl.ope.ipw.ipw_value` (in-memory inverse-propensity weighting) and
   :func:`~causalrl.ope.ipw.stream_policy_value` (the self-normalised streaming certificate).
-* :mod:`.sequential` — :func:`~causalrl.ope.sequential.estimate_sequential_value` /
-  :func:`~causalrl.ope.sequential.certify_sequential_value`: finite-horizon g-computation and the
+* :mod:`.sequential` — :func:`~causalrl.ope.longitudinal.estimate_sequential_value` /
+  :func:`~causalrl.ope.longitudinal.certify_sequential_value`: finite-horizon g-computation and the
   cross-fitted sequentially doubly-robust (LTMLE-style) estimator, under sequential ignorability.
 * :mod:`.bounds` — what the value could be when the logs are *confounded*: Manski
   :func:`~causalrl.ope.bounds.causal_q_bounds` and the marginal-sensitivity-model family
@@ -19,7 +19,7 @@ which is the canonical spelling; this package is the second one a reader reasona
 
 Re-exports resolve lazily through module ``__getattr__``, and not as a style preference: importing
 :mod:`causalrl.ope.bounds` executes *this* module first, and
-:mod:`causalrl.identification.decision` imports from ``ope.bounds`` while ``ope.certify`` imports
+:mod:`causalrl.bounds.decision` imports from ``ope.bounds`` while ``ope.certify`` imports
 from ``identification.decision``. Binding either eagerly here would close that loop into an
 ImportError on some import orders. Adding a name means adding it to ``_LAZY`` *and* ``__all__``
 together: a name in only one is either an export that cannot resolve or one ``dir()`` hides.
@@ -40,39 +40,39 @@ if TYPE_CHECKING:  # for type checkers / IDEs only; not executed at runtime
         msm_stratified_bounds,
     )
     from causalrl.ope.certify import certify_policy
-    from causalrl.ope.ipw import ipw_value, stream_policy_value
-    from causalrl.ope.sequential import (
-        SequentialValueEstimate,
-        certify_sequential_value,
-        estimate_sequential_value,
-        sequential_ice_values,
-    )
-    from causalrl.ope.sequential_test import (
+    from causalrl.ope.confidence_sequence import (
         ConfidenceSequence,
         SequentialVerdict,
         confidence_sequence,
         sequential_policy_comparison,
     )
+    from causalrl.ope.ipw import ipw_value, stream_policy_value
+    from causalrl.ope.longitudinal import (
+        SequentialValueEstimate,
+        certify_sequential_value,
+        estimate_sequential_value,
+        sequential_ice_values,
+    )
 
 # name -> (submodule, attribute); resolved on first attribute access.
 _LAZY: dict[str, tuple[str, str]] = {
-    "SequentialValueEstimate": ("causalrl.ope.sequential", "SequentialValueEstimate"),
+    "SequentialValueEstimate": ("causalrl.ope.longitudinal", "SequentialValueEstimate"),
     "causal_q_bounds": ("causalrl.ope.bounds", "causal_q_bounds"),
     "certify_policy": ("causalrl.ope.certify", "certify_policy"),
-    "certify_sequential_value": ("causalrl.ope.sequential", "certify_sequential_value"),
-    "estimate_sequential_value": ("causalrl.ope.sequential", "estimate_sequential_value"),
+    "certify_sequential_value": ("causalrl.ope.longitudinal", "certify_sequential_value"),
+    "estimate_sequential_value": ("causalrl.ope.longitudinal", "estimate_sequential_value"),
     "ipw_sensitivity_bounds": ("causalrl.ope.bounds", "ipw_sensitivity_bounds"),
     "ipw_value": ("causalrl.ope.ipw", "ipw_value"),
     "msm_contribution_bounds": ("causalrl.ope.bounds", "msm_contribution_bounds"),
     "msm_per_step_bounds": ("causalrl.ope.bounds", "msm_per_step_bounds"),
     "msm_policy_value_bounds": ("causalrl.ope.bounds", "msm_policy_value_bounds"),
     "msm_stratified_bounds": ("causalrl.ope.bounds", "msm_stratified_bounds"),
-    "sequential_ice_values": ("causalrl.ope.sequential", "sequential_ice_values"),
-    "ConfidenceSequence": ("causalrl.ope.sequential_test", "ConfidenceSequence"),
-    "SequentialVerdict": ("causalrl.ope.sequential_test", "SequentialVerdict"),
-    "confidence_sequence": ("causalrl.ope.sequential_test", "confidence_sequence"),
+    "sequential_ice_values": ("causalrl.ope.longitudinal", "sequential_ice_values"),
+    "ConfidenceSequence": ("causalrl.ope.confidence_sequence", "ConfidenceSequence"),
+    "SequentialVerdict": ("causalrl.ope.confidence_sequence", "SequentialVerdict"),
+    "confidence_sequence": ("causalrl.ope.confidence_sequence", "confidence_sequence"),
     "sequential_policy_comparison": (
-        "causalrl.ope.sequential_test",
+        "causalrl.ope.confidence_sequence",
         "sequential_policy_comparison",
     ),
     "stream_policy_value": ("causalrl.ope.ipw", "stream_policy_value"),

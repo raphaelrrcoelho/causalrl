@@ -12,7 +12,7 @@ It is built for **honesty about scope**: identification routines return `None` (
 a witnessing hedge) outside their supported class rather than guessing, the **planners and
 environments are demo-scale** (tabular to modest function approximation, on synthetic worlds),
 and the **decision, certificate and off-policy-evaluation layers are the parts that run on real
-data** — see the [real-data results](causal_mbrl_agent/REAL_DATA.md), which are a deliberate
+data** — see the [real-data results](results/real-data.md), which are a deliberate
 negative. Read [Guarantees & Scope](guarantees.md) before relying on any causal claim.
 
 ## Install

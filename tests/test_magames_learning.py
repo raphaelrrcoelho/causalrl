@@ -23,9 +23,7 @@ from collections.abc import Mapping
 import numpy as np
 import pytest
 
-from causalrl.agents.no_regret import MultiplicativeWeights, NoRegretLearner, RegretMatching
 from causalrl.certify.certificate import Kind
-from causalrl.games import CausalGame
 from causalrl.magames import (
     NoRegretRun,
     cce_bounds,
@@ -34,6 +32,8 @@ from causalrl.magames import (
     certify_cce_do,
     run_no_regret,
 )
+from causalrl.magames.game import CausalGame
+from causalrl.magames.no_regret import MultiplicativeWeights, NoRegretLearner, RegretMatching
 from causalrl.magames.population import AgentType, Population
 
 ALGORITHMS = ("regret_matching", "multiplicative_weights")

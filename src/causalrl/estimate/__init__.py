@@ -1,7 +1,7 @@
-"""Identification-aware estimation of identified functionals (plan §7.2).
+"""Identification-aware estimation of identified functionals.
 
 The continuous/DR counterpart to the shipped discrete estimand evaluator
-(:func:`causalrl.identification.id_algorithm.estimate_effect`): it compiles a graph query into a
+(:func:`causalrl.estimate.discrete.estimate_effect`): it compiles a graph query into a
 back-door adjustment plan and estimates it with plug-in, self-normalised IPW, AIPW, or cross-fitted
 DML, returning a unified :class:`~causalrl.certify.certificate.Certificate`. Non-identifiable or
 unsupported queries are hedged, never silently point-estimated.

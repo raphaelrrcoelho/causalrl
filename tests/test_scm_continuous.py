@@ -59,6 +59,7 @@ def test_exact_abduction_reproduces_known_counterfactual() -> None:
     assert torch.allclose(y_cf_recovered, y_cf_known, atol=1e-4)
 
 
+@pytest.mark.slow
 def test_amortized_abduction_runs_and_reconstructs() -> None:
     torch.manual_seed(0)
     mech = MLPMechanism(["X"])

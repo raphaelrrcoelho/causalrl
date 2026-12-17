@@ -4,7 +4,7 @@
 game arrives is a round-robin: play every profile of a strategy pool some number of times and
 average. That table is an estimate, and the whole point of :class:`EmpiricalGame` is that it refuses
 to forget so: it carries the standard error alongside the mean and hands the certificate layer a
-:class:`~causalrl.magames.cce.PayoffError` derived from it.
+:class:`~causalrl.magames.cce.PayoffUncertainty` derived from it.
 
 The tests below pin three things: the table is materialised in the strategy order given (so the
 integer actions the rest of the module speaks are the pool's own order), the reported error falls
@@ -17,7 +17,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from causalrl.magames.cce import PayoffError
+from causalrl.magames.cce import PayoffUncertainty
 from causalrl.magames.empirical import EmpiricalGame
 
 STRATEGIES = ("hold", "push", "mirror")
@@ -74,7 +74,7 @@ def test_payoff_error_falls_like_one_over_root_n() -> None:
     few = _game(replications=25, seed=1).payoff_error()
     many = _game(replications=400, seed=1).payoff_error()
 
-    assert isinstance(few, PayoffError)
+    assert isinstance(few, PayoffUncertainty)
     assert few.utility > 0.0
     ratio = few.utility / many.utility
     assert 3.0 < ratio < 5.5  # 4x on the nose for a 16x sample, up to sampling slop in the SEs
@@ -137,6 +137,6 @@ def test_duplicate_strategy_labels_are_refused() -> None:
 def test_top_level_exports() -> None:
     import causalrl
 
-    for name in ("EmpiricalGame", "PayoffError"):
+    for name in ("EmpiricalGame", "PayoffUncertainty"):
         assert name in causalrl.__all__
         assert getattr(causalrl, name) is not None

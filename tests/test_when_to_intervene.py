@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.intervention_sets import requires_experiment
-from causalrl.scm.graph import CausalGraph
 
 
 def test_no_experiment_needed_when_observationally_identifiable() -> None:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from causalrl.identification.id_algorithm import Domain
 from causalrl.regime import Regime
+from causalrl.transport.identify import Domain
 
 
 def test_create_and_params() -> None:

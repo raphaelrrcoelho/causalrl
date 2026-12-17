@@ -218,7 +218,7 @@ arm, while on a randomized log the causal structure buys nothing.
 This is the **model-learning half** of model-based RL. The acting half here is a rollout, not a
 planner: `CausalMBRLAgent` builds its adjusted-value table straight from columnar data and has no
 seam that takes a `StructuralCausalModel`, so it cannot yet plan *inside* a fitted model. That
-wiring is sub-project 4 (`docs/learned_scm/DESIGN.md` §11), not something this section implies.
+wiring is sub-project 4 (`docs/dev/learned_scm/DESIGN.md` §11), not something this section implies.
 
 Counterfactuals on a fitted model return an interval, not a point *where a discrete mechanism is
 involved*: observational data pins `P(V | parents)` but not the noise-to-value coupling, so
@@ -237,7 +237,7 @@ and, if so, which observed set to condition on; `CausalImitator` clones `P(A | Z
 reproduces the expert's reward.
 
 ```python
-from causalrl.imitation import CausalImitator, is_imitable
+from causalrl import CausalImitator, is_imitable
 from causalrl.envs.suite.imitation import (
     ImitationEnv, generate_demonstrations, make_imitation_diagram,
 )
@@ -303,7 +303,7 @@ per agent) and solve for equilibria. `pure_nash_equilibria` enumerates the pure-
 equilibria; on the canonical games it recovers the textbook answers.
 
 ```python
-from causalrl.games import pure_nash_equilibria
+from causalrl.magames.game import pure_nash_equilibria
 from causalrl.envs.suite.games import matching_pennies, prisoners_dilemma
 
 print(pure_nash_equilibria(prisoners_dilemma()))   # [{'row': 1, 'col': 1}] — mutual defection

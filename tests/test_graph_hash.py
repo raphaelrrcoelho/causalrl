@@ -1,7 +1,7 @@
 """Phase 0: graphs/ shim + graph_hash() (canonical ADMG fingerprint for provenance, I8)."""
 
 from causalrl.graphs import graph_hash
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def _g(

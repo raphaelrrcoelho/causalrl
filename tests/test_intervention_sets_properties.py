@@ -1,8 +1,8 @@
 import hypothesis.strategies as st
 from hypothesis import given, settings
 
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.identification.intervention_sets import minimal_intervention_sets, pomis
-from causalrl.scm.graph import CausalGraph
 
 _NODES = ["A", "B", "C", "D"]
 # Only "forward" pairs in this fixed order, so directed edges can never form a cycle.

@@ -12,8 +12,8 @@ from collections.abc import Mapping
 import pytest
 
 from causalrl.certify.certificate import Certificate, Kind
-from causalrl.games import pure_nash_equilibria
 from causalrl.magames.equilibrium import KindNotLicensedError, certify_equilibrium
+from causalrl.magames.game import pure_nash_equilibria
 from causalrl.magames.population import AgentType, LearnerTopology, Population
 
 _COORD = {(0, 0): 1.0, (0, 1): 0.0, (1, 0): 0.0, (1, 1): 1.0}  # (own, other) -> payoff (match = 1)

@@ -22,12 +22,7 @@ from typing import Any
 import numpy as np
 from torch.distributions import Normal
 
-from causalrl.scm.fitters import (
-    FittedMechanism,
-    _affine_mean_fn,  # type: ignore[reportPrivateUsage]
-    _attach_residual,  # type: ignore[reportPrivateUsage]
-    _r2,  # type: ignore[reportPrivateUsage]
-)
+from causalrl.scm.fitters._base import FittedMechanism, affine_mean_fn, attach_residual, r2_score
 from causalrl.scm.mechanisms import LinearGaussianMechanism
 
 __all__ = ["BayesianLinearFit"]
@@ -153,12 +148,12 @@ class BayesianLinearFit:
         sigma_mean = float(sigma_draws.mean())
         # Same affine mean map LinearGaussianFit inverts, with posterior means in place of OLS
         # coefficients -- so the residual round-trip identity holds here for the same reason.
-        mean_fn = _affine_mean_fn(
+        mean_fn = affine_mean_fn(
             np.concatenate(([intercept_mean], [weight_means[name] for name in names]))
         )
 
         mechanism = LinearGaussianMechanism(names, weight_means, bias=intercept_mean)
-        _attach_residual(mechanism, names, mean_fn)
+        attach_residual(mechanism, names, mean_fn)
         mechanism.posterior = posterior  # type: ignore[attr-defined]
         # dict[str, float], matching PoissonGLMFit's `coefficients` shape (Task 12) rather than a
         # positional vector -- a generic consumer reads coefficients["intercept"], not index 0.
@@ -169,5 +164,5 @@ class BayesianLinearFit:
             mechanism=mechanism,
             noise=Normal(0.0, max(sigma_mean, 1e-6)),
             invertible=True,
-            score=_r2(y, predicted),
+            score=r2_score(y, predicted),
         )

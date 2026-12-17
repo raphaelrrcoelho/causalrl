@@ -107,6 +107,15 @@ class OnlineCausalMBRL:
     ``max_members`` is handed to :func:`~causalrl.scm.fit.fit_scm_mec`, whose refusal above the cap
     propagates out of :meth:`refit` deliberately: an equivalence class too large to enumerate is
     information the caller needs, and a silently truncated belief is a misreported one.
+
+    This is deliberately **not** an :class:`~causalrl.agents.base.Agent`. An ``Agent`` picks an
+    integer action from an observation and learns from ``(observation, action, reward)``; this one
+    sets a continuous treatment *value* with no observation (``act() -> float``), learns from whole
+    rows of every variable (:meth:`observe`), and has a second move an ``Agent`` cannot express --
+    :meth:`probe`, the experiment that would most shrink its structural uncertainty. Forcing it
+    behind ``act(observation) -> int`` would hide both. ``seed`` is an ``int`` (default ``0``), not
+    ``None``: per-member rollout seeds are derived from it arithmetically, so the agent is
+    deterministic by construction.
     """
 
     def __init__(

@@ -1,9 +1,9 @@
-"""Continuous-confounder bandit: the M3 function-approximation tier.
+"""Continuous-confounder bandit: deconfounding that needs function approximation.
 
-Where M0-M2 back-door-adjust over a handful of discrete strata, M3 keeps a **continuous** observed
-confounder ``Z ~ Uniform(0, 1)`` and a **nonlinear** reward, so recovering the interventional value
-needs a learned continuous outcome model, not a lookup table -- the "function-approximation scale"
-credibility tier, self-contained so it runs in CI.
+Where the discrete bandits back-door-adjust over a handful of strata, this one keeps a
+**continuous** observed confounder ``Z ~ Uniform(0, 1)`` and a **nonlinear** reward, so recovering
+the interventional value needs a learned continuous outcome model, not a lookup table -- the
+"function-approximation scale" credibility tier, self-contained so it runs in CI.
 
 Graph ``Z -> A, Z -> Y, A -> Y``. The safe arm 0 pays a flat 0.5. Arm 1 pays a narrow reward bump
 peaked at high ``z``:  ``q(1, z) = BASE + AMP * exp(-(z - CENTER)^2 / (2 WIDTH^2))``. Averaged over
@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 _BASE, _AMP, _CENTER, _WIDTH = 0.10, 1.20, 0.85, 0.10  # arm-1 reward bump q(1, z)
 _SLOPE = 0.45  # confounded-propensity slope; < 0.5 keeps positivity (overlap) at gamma=1

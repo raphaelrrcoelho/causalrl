@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import gymnasium as gym
+from gymnasium.utils import seeding
 
 if TYPE_CHECKING:
     from causalrl.scm.scm import StructuralCausalModel
@@ -21,29 +22,37 @@ class CausalEnv(gym.Env):  # type: ignore[type-arg]
         self.scm = scm
 
 
-class ConfoundedMDP(CausalEnv):
+class ConfoundedMDP(gym.Env):  # type: ignore[type-arg]
     """Finite-horizon tabular MDP whose logging policy depends on an unobserved confounder.
 
     Subclasses set `n_states`, `n_actions`, `horizon`, draw a fresh UC per episode in
     `reset`, and implement step dynamics. `behavior_policy` is the UC-dependent logging
-    policy used to generate offline data; it may read the per-episode UC via `self`.
+    policy used to generate offline data; it may read the per-episode UC via `self`. Each step
+    reports the hidden confounders under ``info["confounders"]``.
 
-    `scm` is set to None here because confounded MDPs are defined by their dynamics and
-    behavior policy rather than an explicit SCM; the attribute is kept for interface
-    compatibility with CausalEnv.
+    A sibling of :class:`CausalEnv`, not a subclass: a confounded MDP is defined by its dynamics
+    and behavior policy, not by an explicit SCM, so it does not claim the ``scm`` a ``CausalEnv``
+    carries. ``scm`` stays as a ``None`` attribute for code that probes for one (the
+    :class:`~causalrl.envs.wrapper.CausalEnvWrapper` handles ``None``).
     """
 
     n_states: int
     n_actions: int
     horizon: int
-
-    # Satisfies CausalEnv.scm without requiring a real SCM; subclasses may override.
-    scm: StructuralCausalModel | None = None  # type: ignore[assignment]
-
-    def __init__(self) -> None:
-        # Do not call super().__init__(scm) — no SCM is required for confounded MDPs.
-        gym.Env.__init__(self)  # type: ignore[reportUnknownMemberType]
+    scm: StructuralCausalModel | None = None
 
     @abstractmethod
     def behavior_policy(self, observation: dict[str, int]) -> int:
         """The (confounded) logging policy. May depend on the hidden per-episode UC."""
+
+
+def seed_np_random(env: gym.Env[Any, Any], seed: int | None) -> None:
+    """Seed ``env.np_random`` at construction exactly as ``env.reset(seed=seed)`` would.
+
+    The numpy-backed suite environments draw from gymnasium's own generator, so a later
+    ``reset(seed=...)`` reseeds it with no per-environment code and wrappers that read
+    ``np_random`` see the stream actually in use. With ``seed=None`` the generator is left for
+    gymnasium to create from fresh entropy on first use.
+    """
+    if seed is not None:
+        env.np_random = seeding.np_random(seed)[0]

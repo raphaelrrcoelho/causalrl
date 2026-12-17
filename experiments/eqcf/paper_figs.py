@@ -2,7 +2,7 @@
 
 Regenerates everything deterministically from the E4/E7 experiment code (same seeds as the
 2026-07-15 runs recorded in RESULTS.md) and writes PDFs into
-docs/equilibrium_counterfactuals/paper/figs/.
+docs/dev/equilibrium_counterfactuals/paper/figs/.
 
 Fig e4: the certified sign flip — stability margin vs the policy coefficient phi (crossing zero
 at phi*), and naive-expectations learning paths vs the equilibrium do() predictions.
@@ -25,7 +25,7 @@ import numpy as np
 import e4_macro_loop as e4
 import e7_basins as e7
 
-OUT = Path(__file__).resolve().parents[2] / "docs" / "equilibrium_counterfactuals" / "paper" / "figs"
+OUT = Path(__file__).resolve().parents[2] / "docs" / "dev" / "equilibrium_counterfactuals" / "paper" / "figs"
 OUT.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update(

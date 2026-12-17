@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from causalrl import ConfoundedTrajectoryDataset, Kind, Transition
-from causalrl.ope.sequential_test import (
+from causalrl.ope.confidence_sequence import (
     confidence_sequence,
     sequential_policy_comparison,
 )

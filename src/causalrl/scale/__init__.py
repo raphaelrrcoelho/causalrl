@@ -1,18 +1,14 @@
-"""Scale path: certify a policy from an external offline-RL trainer against hidden confounding.
+"""Deprecated: the d3rlpy bridge moved to :mod:`causalrl.interop.d3rlpy` in 3.1.0 (removed in 4.0).
 
-causalrl supplies the causal layer, not a new trainer. Train a policy however you like (e.g. with
-``d3rlpy`` — see :func:`causalrl.scale.d3rlpy.to_mdp_dataset`), then hand its chosen actions to
-:func:`causalrl.ope.certify.certify_policy` to bound whether its value improvement over the
-logging/behaviour policy survives hidden confounding, and — with ``alpha`` — whether it clears the
-finite-sample downside gate of :func:`causalrl.conformal_action_value`.
-
-``certify_policy`` itself lives in :mod:`causalrl.ope.certify` with the rest of off-policy
-evaluation and is re-exported here so the ``causalrl.scale`` story — train elsewhere, certify
-here — still reads end to end.
+``certify_policy`` lives in :mod:`causalrl.ope.certify` (and at the top level); every third-party
+adapter now lives under :mod:`causalrl.interop`. The ``causalrl[scale]`` install extra is unchanged.
 """
 
 from __future__ import annotations
 
+from causalrl._deprecation import warn_moved_package
 from causalrl.ope.certify import certify_policy
 
 __all__ = ["certify_policy"]
+
+warn_moved_package(__name__, "causalrl.interop.d3rlpy (and causalrl.certify_policy)")

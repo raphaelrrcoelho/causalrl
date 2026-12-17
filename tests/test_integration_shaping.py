@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from causalrl.envs.suite.shaping import make_sparse_chain_mdp
-from causalrl.shaping import causal_potential, q_learning, value_iteration
+from causalrl.envs.tabular import q_learning, value_iteration
+from causalrl.shaping import causal_potential
 
 
 def test_causal_shaping_speeds_learning_and_keeps_the_optimum() -> None:

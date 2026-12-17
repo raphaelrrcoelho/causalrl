@@ -23,6 +23,8 @@ dependencies = [
     "networkx>=3.4",
     "gymnasium>=1.0",
     "numpy>=2.0",
+    # TypeVar defaults (PEP 696) for the generic Agent; in the standard library from 3.13.
+    "typing-extensions>=4.12; python_version < '3.13'",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -119,6 +121,7 @@ packages = ["src/causalrl"]
 # The published package ships only the library. The local docs and experiment scripts
 # and local dev caches are kept out of the source distribution.
 exclude = [
+  "docs/dev",
   "docs/frontier",
   "docs/superpowers",
   "experiments",
@@ -147,9 +150,6 @@ omit = ["*/scm/continuous/nuts.py", "*/scm/continuous/bayesian_fit.py", "*/backe
 [tool.pytest.ini_options]
 addopts = "-q --cov=causalrl --cov-report=term-missing"
 testpaths = ["tests"]
-
-[dependency-groups]
-dev = [
-    "datasets>=4.8.5",
-    "sentence-transformers>=5.5.1",
+markers = [
+    "slow: trains a torch model for tens of seconds; CI runs these, `-m 'not slow'` skips them locally",
 ]

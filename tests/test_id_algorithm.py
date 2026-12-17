@@ -12,13 +12,10 @@ import pytest
 from torch import Tensor
 from torch.distributions import Bernoulli, Distribution, Uniform
 
+from causalrl.estimate.discrete import estimate_effect
 from causalrl.exceptions import CausalGraphError, NotIdentifiableError
-from causalrl.identification.id_algorithm import (
-    estimate_effect,
-    identify_effect,
-    is_identifiable_effect,
-)
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.identification.id_algorithm import identify_effect, is_identifiable
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 
@@ -95,7 +92,7 @@ def test_backdoor_estimand_matches_simulation_and_corrects_confounding() -> None
 def test_frontdoor_is_identifiable_and_matches_simulation() -> None:
     scm = _frontdoor_scm()
     graph = CausalGraph(directed_edges=[("X", "M"), ("M", "Y")], bidirected_edges=[("X", "Y")])
-    assert is_identifiable_effect(graph, {"X"}, {"Y"})
+    assert is_identifiable(graph, {"X"}, {"Y"})
     obs = _columns(scm.see(_N, seed=0), ["X", "M", "Y"])  # U is latent, dropped
 
     for value in (0, 1):
@@ -117,7 +114,7 @@ def test_frontdoor_estimand_renders_a_do_free_formula() -> None:
 
 def test_bow_arc_is_not_identifiable() -> None:
     graph = CausalGraph(directed_edges=[("X", "Y")], bidirected_edges=[("X", "Y")])
-    assert not is_identifiable_effect(graph, {"X"}, {"Y"})
+    assert not is_identifiable(graph, {"X"}, {"Y"})
     with pytest.raises(NotIdentifiableError) as excinfo:
         identify_effect(graph, {"X"}, {"Y"})
     assert excinfo.value.witness is not None
@@ -126,12 +123,12 @@ def test_bow_arc_is_not_identifiable() -> None:
 def test_instrumental_variable_is_not_identifiable() -> None:
     # Z -> X -> Y with X <-> Y: the textbook instrument gives only bounds, not point ID.
     graph = CausalGraph(directed_edges=[("Z", "X"), ("X", "Y")], bidirected_edges=[("X", "Y")])
-    assert not is_identifiable_effect(graph, {"X"}, {"Y"})
+    assert not is_identifiable(graph, {"X"}, {"Y"})
 
 
 def test_plain_dag_effect_is_identifiable() -> None:
     graph = CausalGraph(directed_edges=[("X", "Y")])
-    assert is_identifiable_effect(graph, {"X"}, {"Y"})
+    assert is_identifiable(graph, {"X"}, {"Y"})
 
 
 def test_malformed_queries_raise() -> None:

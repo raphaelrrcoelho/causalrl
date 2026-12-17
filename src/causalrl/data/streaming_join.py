@@ -1,6 +1,6 @@
-"""Streaming column-join over a columnar log (plan §9; invariant I5).
+"""Streaming column-join over a columnar log.
 
-The Phase-3 estimators consume the long/tidy :class:`~causalrl.data.trajectory.TrajectoryLog` one
+The streaming estimators consume the long/tidy :class:`~causalrl.data.trajectory.TrajectoryLog` one
 row-batch at a time. A single *decision* ``(entity_id, episode_id, t)`` spans several rows (one per
 named quantity), so pulling a weight and a reward cell for one decision means joining rows by key.
 :class:`KeyJoiner` does that join with a carry-over buffer: a decision's completed record is emitted
@@ -16,14 +16,13 @@ import os
 from collections.abc import Iterator
 
 import numpy as np
-from numpy.typing import NDArray
 
+from causalrl._typing import FloatArray
 from causalrl.data.trajectory import TrajectoryLog
 
 __all__ = ["KeyJoiner", "LogSource", "iter_log_batches"]
 
 LogSource = TrajectoryLog | str | os.PathLike[str]
-FloatArray = NDArray[np.float64]
 
 
 def iter_log_batches(source: LogSource, batch_size: int) -> Iterator[TrajectoryLog]:

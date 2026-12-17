@@ -15,8 +15,8 @@ import pytest
 from torch import Tensor
 from torch.distributions import Bernoulli, Distribution, Uniform
 
-from causalrl.discovery import (
-    PAG,
+from causalrl.discovery import PAG, discover, discover_latent
+from causalrl.discovery.fci import (  # pyright: ignore[reportPrivateUsage]
     _discriminating_path,
     _rule1,
     _rule2,
@@ -28,12 +28,10 @@ from causalrl.discovery import (
     _rule8,
     _rule9,
     _rule10,
-    discover,
-    discover_latent,
 )
 from causalrl.exceptions import CausalGraphError
-from causalrl.identification._separation import d_separated
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.graphs.separation import d_separated
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 

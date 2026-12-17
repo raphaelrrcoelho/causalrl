@@ -282,3 +282,26 @@ def test_constructor_validates_its_shape_arguments() -> None:
         FittedQIteration(0, 1, OneHotEncoder(2))
     with pytest.raises(ValueError, match="horizon"):
         FittedQIteration(2, 0, OneHotEncoder(2))
+
+
+def test_fitted_q_runs_on_bare_vector_observations() -> None:
+    # An array-native env: observations are vectors with no "t", actions are indices.
+    from causalrl.agents.base import Agent
+    from causalrl.agents.fitted import FittedQIteration
+    from causalrl.state import FeatureTransition, VectorEncoder
+
+    rng = np.random.default_rng(0)
+    rows = [
+        FeatureTransition(
+            state=(x := rng.normal(size=2)),
+            action=(a := int(rng.integers(0, 2))),
+            reward=float(x[0] if a == 1 else -x[0]),
+            next_state=rng.normal(size=2),
+            done=True,
+        )
+        for _ in range(200)
+    ]
+    agent = FittedQIteration(2, 1, VectorEncoder(2), seed=0).fit(rows)
+    assert isinstance(agent, Agent)
+    assert agent.act(np.array([2.0, 0.0])) == 1  # type: ignore[arg-type]
+    assert agent.act(np.array([-2.0, 0.0])) == 0  # type: ignore[arg-type]

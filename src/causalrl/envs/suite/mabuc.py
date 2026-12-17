@@ -5,7 +5,7 @@ import torch
 from torch.distributions import Bernoulli, Distribution, Uniform
 
 from causalrl.envs.base import CausalEnv
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
 
@@ -70,6 +70,10 @@ class MABUCEnv(CausalEnv):
         self._d = int(torch.randint(0, 2, (1,), generator=self._rng).item())  # type: ignore[reportPrivateImportUsage]
         self._b = int(torch.randint(0, 2, (1,), generator=self._rng).item())  # type: ignore[reportPrivateImportUsage]
 
+    def _confounders(self) -> dict[str, int]:
+        """This episode's hidden confounders, reported under ``info["confounders"]``."""
+        return {"d": self._d, "b": self._b}
+
     def reset(  # type: ignore[override]
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[str, int], dict[str, Any]]:
@@ -78,7 +82,7 @@ class MABUCEnv(CausalEnv):
             self._rng.manual_seed(seed)
         self._draw_confounders()
         intuition = self._d ^ self._b
-        return {"intuition": intuition}, {}
+        return {"intuition": intuition}, {"confounders": self._confounders()}
 
     def step(  # type: ignore[override]
         self, action: int
@@ -87,4 +91,10 @@ class MABUCEnv(CausalEnv):
         p = _P_WIN if action == lucky else _P_LOSE
         reward = float(torch.rand(1, generator=self._rng).item() < p)  # type: ignore[reportPrivateImportUsage]
         intuition = self._d ^ self._b
-        return {"intuition": intuition}, reward, True, False, {"lucky": lucky}
+        return (
+            {"intuition": intuition},
+            reward,
+            True,
+            False,
+            {"lucky": lucky, "confounders": self._confounders()},
+        )

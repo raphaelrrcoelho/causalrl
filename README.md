@@ -90,7 +90,7 @@ Same class, other regimes: `graph=None` with `variables`/`tiers` discovers the s
 `transport=("W",)` carries the policy across a covariate shift; `continuous_confounder=True` fits a
 function approximator over a continuous confounder; `horizon=…` plans a confounded sequential regime
 (the medicine DTR). The wins are confined to the confounded / offline / transfer regime by design —
-see the [causal-MBRL results note](docs/causal_mbrl_agent/RESULTS.md).
+see the [causal-MBRL results note](docs/results/causal-mbrl.md).
 
 ## What it does
 
@@ -100,6 +100,8 @@ see the [causal-MBRL results note](docs/causal_mbrl_agent/RESULTS.md).
 | Confounded offline agent | One front-door → back-door / discovery / transport / function-approx / sequential | `CausalMBRLAgent` |
 | Learned world model | Fit an SCM from logs, then act in it as a Gymnasium env | `fit_scm`, `orient`, `counterfactual_interval` |
 | Learn the model while acting | Refit the I-MEC from the agent's own experiments; Thompson-sample over structure | `OnlineCausalMBRL` |
+| Causal dynamics | Learn the factored-MDP graph; reduce the state to what reaches reward | `learn_dynamics_graph`, `partition_state`, `CausalStateAbstraction` |
+| Counterfactual augmentation | CoDA swaps and abduction-based counterfactual actions, into any replay buffer | `coda_augment`, `counterfactual_actions`, `add_to_replay_buffer` |
 | 1 — Offline→online | Learn from confounded logs via causal bounds | `UCDTR`, `DOVI`, `DeepDeconfoundedQ` |
 | 2 — Where to intervene | POMIS / MIS, incl. non-manipulable variables | `pomis`, `minimal_intervention_sets` |
 | 3 — Counterfactual policy | Act on `E[Y_do(a) \| intent]` | `CounterfactualOptimalPolicy` |
@@ -114,8 +116,9 @@ see the [causal-MBRL results note](docs/causal_mbrl_agent/RESULTS.md).
 A runnable example for every row is in the
 [**Tour by Task**](https://raphaelrrcoelho.github.io/causalrl/tour/); end-to-end notebooks are in
 [`examples/`](examples) and the [Tutorials](https://raphaelrrcoelho.github.io/causalrl/tutorials/).
-Six [task guides](https://raphaelrrcoelho.github.io/causalrl/guides/) — five that certify a policy
-and one that trains an agent online — are scripts in [`examples/guides/`](examples/guides) executed
+Eight [task guides](https://raphaelrrcoelho.github.io/causalrl/guides/) — five that certify a policy,
+one that trains an agent online, one that decides a continuous action on a budget, and one that
+learns the dynamics graph and feeds it into training — are scripts in [`examples/guides/`](examples/guides) executed
 end to end in CI.
 
 ## What the numbers say — a deliberate negative
@@ -136,7 +139,7 @@ themselves rather than hiding it:
 Both examples then **abstain**: `certify_policy` refuses Twins at Γ≈1.07 and LaLonde at Γ≈1.10, and
 on LaLonde the randomized experiment vindicates the refusal. That is the recorded finding, and it
 is the positioning — **the defensible edge is the decision and certificate layer, not the number.**
-Full write-up: [real-data results](docs/causal_mbrl_agent/REAL_DATA.md).
+Full write-up: [real-data results](docs/results/real-data.md).
 
 ## How it compares
 
@@ -152,7 +155,7 @@ Full write-up: [real-data results](docs/causal_mbrl_agent/REAL_DATA.md).
 On the RL side it is a layer, not a competitor:
 
 - **`d3rlpy` (and offline-RL libraries generally) train the policy**; `causalrl` does not
-  reimplement any of that, and pairs with them instead. `src/causalrl/scale/d3rlpy.py` is the
+  reimplement any of that, and pairs with them instead. `src/causalrl/interop/d3rlpy.py` is the
   bridge in both directions — `to_mdp_dataset` hands a `ConfoundedTrajectoryDataset` to a d3rlpy
   algorithm, `policy_actions` reads the trained policy's greedy actions back, and `certify_fqe`
   wraps a fitted-Q evaluation as a certificate. `pip install causalrl[scale]`; see the

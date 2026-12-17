@@ -2,6 +2,7 @@
 
 import pytest
 
+from causalrl.bounds.partial import Interval
 from causalrl.certify import Certificate, Kind
 from causalrl.certify.routines import (
     identify_effect_certified,
@@ -9,8 +10,7 @@ from causalrl.certify.routines import (
     msm_policy_value_bounds_certified,
 )
 from causalrl.exceptions import NotIdentifiableError
-from causalrl.identification.bounds import Interval
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def _roundtrips(c: Certificate) -> bool:

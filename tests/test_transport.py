@@ -5,13 +5,10 @@ from __future__ import annotations
 import pytest
 
 from causalrl.exceptions import CausalGraphError
-from causalrl.identification._separation import d_separated as d_sep
-from causalrl.identification.transport import (
-    SelectionDiagram,
-    is_transportable,
-    transport_formula,
-)
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.graphs.separation import d_separated as d_sep
+from causalrl.transport.diagram import SelectionDiagram
+from causalrl.transport.formula import is_transportable, transport_formula
 
 
 def test_m_separation_chain() -> None:
@@ -80,3 +77,28 @@ def test_unknown_nodes_raise() -> None:
         transport_formula(diagram, treatment="X", outcome="Q")
     with pytest.raises(CausalGraphError):
         SelectionDiagram(CausalGraph(directed_edges=[("X", "Y")]), frozenset({"Z"}))
+
+
+def test_transport_identification_takes_a_selection_diagram_or_a_graph_and_selection() -> None:
+    from causalrl.transport.identify import identify_transport, is_transportable_effect
+
+    graph = CausalGraph([("Z", "X"), ("Z", "Y"), ("X", "Y")])
+    diagram = SelectionDiagram(graph, frozenset({"Z"}))
+    by_diagram = identify_transport(diagram, "X", "Y")
+    by_graph = identify_transport(graph, {"X"}, {"Y"}, {"Z"})
+    assert by_diagram.render() == by_graph.render()
+    assert is_transportable_effect(diagram, "X", "Y") is True
+    with pytest.raises(TypeError, match="SelectionDiagram has one"):
+        identify_transport(diagram, "X", "Y", {"Z"})
+    with pytest.raises(TypeError, match="selection is required"):
+        identify_transport(graph, "X", "Y")
+
+
+def test_a_string_node_argument_is_one_name_not_its_letters() -> None:
+    from causalrl.identification.id_algorithm import identify_effect_certified, is_identifiable
+
+    graph = CausalGraph([("age", "dose"), ("age", "out"), ("dose", "out")])
+    assert is_identifiable(graph, "dose", "out") is True
+    certificate = identify_effect_certified(graph, "dose", "out")
+    assert certificate.witness is not None
+    assert certificate.witness.detail["treatment"] == ["dose"]

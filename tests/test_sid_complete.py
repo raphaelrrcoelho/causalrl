@@ -18,17 +18,17 @@ from torch import Tensor
 from torch.distributions import Bernoulli, Distribution, Uniform
 
 from causalrl.exceptions import CausalGraphError
-from causalrl.identification.id_algorithm import (
-    Domain,
-    estimate_transport_general,
-    identify_transport,
-    identify_transport_general,
-    is_identifiable_effect,
-    is_transportable_general,
-)
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.identification.id_algorithm import is_identifiable
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
+from causalrl.transport.estimate import estimate_transport_general
+from causalrl.transport.identify import (
+    Domain,
+    identify_transport,
+    identify_transport_general,
+    is_transportable_general,
+)
 
 _N = 40_000
 
@@ -62,7 +62,7 @@ def test_empty_selection_reduces_to_id(
 ) -> None:
     g = CausalGraph(directed_edges=edges, bidirected_edges=bidirected)
     assert is_transportable_general(g, {"X"}, {"Y"}, [Domain("source")]) is ok
-    assert is_identifiable_effect(g, {"X"}, {"Y"}) is ok
+    assert is_identifiable(g, {"X"}, {"Y"}) is ok
 
 
 def test_non_transportable_hedge_is_reported() -> None:

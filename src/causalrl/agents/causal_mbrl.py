@@ -14,17 +14,18 @@ from typing import Any
 
 import numpy as np
 
-from causalrl.agents.mbrl import (
+from causalrl.agents.backdoor import (
     BackdoorAdjustedAgent,
     DiscoveryBackdoorAgent,
     FunctionApproxBackdoorAgent,
     GFormulaBackdoorAgent,
     TransportBackdoorAgent,
 )
-from causalrl.scm.graph import CausalGraph
+from causalrl.agents.base import BatchAgent
+from causalrl.graphs.causal_graph import CausalGraph
 
 
-class CausalMBRLAgent:
+class CausalMBRLAgent(BatchAgent):
     """Route an offline confounded decision problem to the right causal planner, behind fit/act.
 
     Routing (first match wins):
@@ -154,10 +155,6 @@ class CausalMBRLAgent:
         when there is genuinely no context to condition on.
         """
         return int(self._planner.act(observation))
-
-    def update(self, observation: dict[str, Any], action: int, reward: float) -> None:
-        """The fitted outcome model is fixed after ``fit``; the policy varies with the observation,
-        not with online experience."""
 
     @property
     def planner(self) -> Any:

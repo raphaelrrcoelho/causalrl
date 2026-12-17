@@ -10,9 +10,9 @@ the textbook result — run them with `pytest tests/test_literature_classics.py`
 |---|---|---|
 | **Simpson's paradox** (kidney stones) | Adjusting for the confounder reverses the naive sign | `estimate_effect` (back-door) vs the raw association |
 | **Front-door** (smoking → tar → cancer) | A confounded effect is still identifiable through a mediator | `identify_effect` / `estimate_effect` |
-| **Pearl's napkin** | Identifiable despite latent confounding | `is_identifiable_effect` → `True` |
-| **Instrumental variable** | Not point-identified, but boundable | `is_identifiable_effect` → `False`; `manski_bounds` |
-| **Bow arc** | The simplest non-identifiable confounded effect | `is_identifiable_effect` → `False` |
+| **Pearl's napkin** | Identifiable despite latent confounding | `is_identifiable` → `True` |
+| **Instrumental variable** | Not point-identified, but boundable | `is_identifiable` → `False`; `manski_bounds` |
+| **Bow arc** | The simplest non-identifiable confounded effect | `is_identifiable` → `False` |
 | **Transportability** (LA → NYC covariate shift) | Re-weight a source effect to a new population | `identify_transport` |
 
 ## Difficult RL problems where causal beats associational

@@ -1,9 +1,8 @@
 from typing import Any, ClassVar
 
 import gymnasium as gym
-import numpy as np
 
-from causalrl.envs.base import ConfoundedMDP
+from causalrl.envs.base import ConfoundedMDP, seed_np_random
 
 _TERMINAL = 2
 
@@ -57,7 +56,7 @@ class DTREnv(ConfoundedMDP):
         self.observation_space = gym.spaces.Dict(
             {"state": gym.spaces.Discrete(3), "t": gym.spaces.Discrete(2)}
         )
-        self._rng = np.random.default_rng(seed)
+        seed_np_random(self, seed)
         self._z = 0
         self._u = 0
 
@@ -70,27 +69,35 @@ class DTREnv(ConfoundedMDP):
         """Average value of the do-optimal policy a*(Z) = argmax_a do_value(Z, a)."""
         return 0.5 * sum(max(self.do_value(z, 0), self.do_value(z, 1)) for z in (0, 1))
 
+    def _confounders(self) -> dict[str, int]:
+        """This episode's hidden confounders, reported under ``info["confounders"]``."""
+        return {"u": self._u}
+
     def reset(  # type: ignore[override]
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[str, int], dict[str, Any]]:
         super().reset(seed=seed)
-        if seed is not None:
-            self._rng = np.random.default_rng(seed)
-        self._z = int(self._rng.integers(0, 2))
-        self._u = int(self._rng.integers(0, 2))
-        return {"state": self._z, "t": 0}, {}
+        self._z = int(self.np_random.integers(0, 2))
+        self._u = int(self.np_random.integers(0, 2))
+        return {"state": self._z, "t": 0}, {"confounders": self._confounders()}
 
     def step(  # type: ignore[override]
         self, action: int
     ) -> tuple[dict[str, int], float, bool, bool, dict[str, Any]]:
         p = self._REWARD_PROB[(self._z, action, self._u)]
-        reward = float(self._rng.random() < p)
-        return {"state": _TERMINAL, "t": 1}, reward, True, False, {"u": self._u}
+        reward = float(self.np_random.random() < p)
+        return (
+            {"state": _TERMINAL, "t": 1},
+            reward,
+            True,
+            False,
+            {"u": self._u, "confounders": self._confounders()},
+        )
 
     def behavior_policy(self, observation: dict[str, int]) -> int:
         """Confounded logging: the clinician observes the hidden comorbidity U and prescribes
         it with probability 0.85 (else the opposite), independent of the subtype Z. This ties
         the logged action to U, which also drives the reward — the source of confounding."""
-        if self._rng.random() < self._BEHAVIOR_FOLLOW_U:
+        if self.np_random.random() < self._BEHAVIOR_FOLLOW_U:
             return self._u
         return 1 - self._u

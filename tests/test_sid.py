@@ -12,15 +12,12 @@ import pytest
 from torch import Tensor
 from torch.distributions import Bernoulli, Distribution, Uniform
 
-from causalrl.identification.id_algorithm import (
-    estimate_transported_effect,
-    identify_transport,
-    is_identifiable_effect,
-    is_transportable_effect,
-)
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
+from causalrl.identification.id_algorithm import is_identifiable
 from causalrl.scm.mechanisms import FunctionalMechanism, Mechanism
 from causalrl.scm.scm import StructuralCausalModel
+from causalrl.transport.estimate import estimate_transported_effect
+from causalrl.transport.identify import identify_transport, is_transportable_effect
 
 _N = 40_000
 
@@ -46,7 +43,7 @@ def test_no_selection_reduces_to_identification(
 ) -> None:
     graph = CausalGraph(directed_edges=edges, bidirected_edges=bidirected)
     assert is_transportable_effect(graph, {"X"}, {"Y"}, []) is identifiable
-    assert is_identifiable_effect(graph, {"X"}, {"Y"}) is identifiable
+    assert is_identifiable(graph, {"X"}, {"Y"}) is identifiable
 
 
 def test_not_transportable_when_a_shifted_factor_is_unidentifiable() -> None:

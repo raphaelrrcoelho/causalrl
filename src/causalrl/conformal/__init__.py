@@ -1,4 +1,4 @@
-"""Finite-sample conformal wrappers (plan §7.4).
+"""Finite-sample conformal wrappers.
 
 Distribution-free prediction intervals with marginal coverage at least ``1 - alpha``: split
 conformal, conformalized quantile regression, and weighted conformal for covariate shift, plus a

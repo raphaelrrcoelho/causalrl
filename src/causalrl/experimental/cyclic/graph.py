@@ -1,6 +1,6 @@
-"""Directed graphs that may contain cycles (experimental; plan §11).
+"""Directed graphs that may contain cycles (experimental).
 
-The shipped :class:`causalrl.scm.graph.CausalGraph` is acyclic by construction. Feedback systems --
+The shipped :class:`causalrl.graphs.CausalGraph` is acyclic by construction. Feedback systems --
 control loops, coupled steady-state models -- are *cyclic* SCMs, so their graphs need a type that
 permits directed cycles. :class:`CyclicCausalGraph` is that type: a directed graph (optionally with
 bidirected latent-confounding edges) carrying the strongly-connected-component structure the cyclic
@@ -14,7 +14,7 @@ from collections.abc import Iterable
 
 import networkx as nx
 
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 Edge = tuple[str, str]
 
@@ -22,7 +22,7 @@ Edge = tuple[str, str]
 class CyclicCausalGraph:
     """A directed (possibly cyclic) graph with optional bidirected latent-confounding edges.
 
-    Unlike :class:`~causalrl.scm.graph.CausalGraph` this imposes **no acyclicity constraint**. Use
+    Unlike :class:`~causalrl.graphs.CausalGraph` this imposes **no acyclicity constraint**. Use
     :meth:`is_acyclic` to test, :meth:`strongly_connected_components` for the cycle structure, and
     :meth:`acyclification` to obtain the ADMG whose m-separations are this graph's
     sigma-separations.

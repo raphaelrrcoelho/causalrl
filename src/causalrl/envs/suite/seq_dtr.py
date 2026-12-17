@@ -1,9 +1,8 @@
 from typing import Any, ClassVar
 
 import gymnasium as gym
-import numpy as np
 
-from causalrl.envs.base import ConfoundedMDP
+from causalrl.envs.base import ConfoundedMDP, seed_np_random
 
 
 class SequentialDTREnv(ConfoundedMDP):
@@ -49,7 +48,7 @@ class SequentialDTREnv(ConfoundedMDP):
         self.observation_space = gym.spaces.Dict(
             {"state": gym.spaces.Discrete(self.n_states), "t": gym.spaces.Discrete(horizon + 1)}
         )
-        self._rng = np.random.default_rng(seed)
+        seed_np_random(self, seed)
         self._terminal = horizon * 2
         self._t = 0
         self._z = 0
@@ -72,32 +71,46 @@ class SequentialDTREnv(ConfoundedMDP):
         """Expected return of the do-optimal policy from a random initial subtype Z."""
         return 0.5 * sum(max(self.do_value(z, a, 0) for a in (0, 1)) for z in (0, 1))
 
+    def _confounders(self) -> dict[str, int]:
+        """This episode's hidden confounders, reported under ``info["confounders"]``."""
+        return {"u": self._u}
+
     def reset(  # type: ignore[override]
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[dict[str, int], dict[str, Any]]:
         super().reset(seed=seed)
-        if seed is not None:
-            self._rng = np.random.default_rng(seed)
         self._t = 0
-        self._u = int(self._rng.integers(0, 2))
-        self._z = int(self._rng.integers(0, 2))
-        return {"state": self._z, "t": 0}, {}
+        self._u = int(self.np_random.integers(0, 2))
+        self._z = int(self.np_random.integers(0, 2))
+        return {"state": self._z, "t": 0}, {"confounders": self._confounders()}
 
     def step(  # type: ignore[override]
         self, action: int
     ) -> tuple[dict[str, int], float, bool, bool, dict[str, Any]]:
         p = self._REWARD_PROB[(self._z, action, self._u)]
-        reward = float(self._rng.random() < p)
+        reward = float(self.np_random.random() < p)
         self._t += 1
         if self._t >= self.horizon:
-            return {"state": self._terminal, "t": self._t}, reward, True, False, {"u": self._u}
+            return (
+                {"state": self._terminal, "t": self._t},
+                reward,
+                True,
+                False,
+                {"u": self._u, "confounders": self._confounders()},
+            )
         self._z = action  # transition Z' = a (U-independent)
         state = self._t * 2 + self._z
-        return {"state": state, "t": self._t}, reward, False, False, {}
+        return (
+            {"state": state, "t": self._t},
+            reward,
+            False,
+            False,
+            {"confounders": self._confounders()},
+        )
 
     def behavior_policy(self, observation: dict[str, int]) -> int:
         """Confounded logging: the clinician follows the hidden comorbidity U (plays a = U
         with prob 0.85), tying the logged action to U, which also drives the reward."""
-        if self._rng.random() < self._BEHAVIOR_FOLLOW_U:
+        if self.np_random.random() < self._BEHAVIOR_FOLLOW_U:
             return self._u
         return 1 - self._u

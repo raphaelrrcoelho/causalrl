@@ -1,4 +1,4 @@
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 
 def _fig2a() -> CausalGraph:

@@ -2,10 +2,10 @@
 
 import pytest
 
+from causalrl.bounds.decision import DecisionCertificate
+from causalrl.bounds.partial import Interval, PivotalityCertificate
 from causalrl.certify import Certificate, Kind, as_certificate
-from causalrl.identification.bounds import Interval, PivotalityCertificate
-from causalrl.identification.decision import DecisionCertificate
-from causalrl.identification.transport_regret import TransportRegretCertificate
+from causalrl.transport.regret import TransportRegretCertificate
 
 
 def _roundtrips(cert: Certificate) -> bool:

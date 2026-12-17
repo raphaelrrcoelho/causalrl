@@ -1,4 +1,4 @@
-"""Posterior-over-parameters → :class:`~causalrl.regime.Regime` samplers (plan §10).
+"""Posterior-over-parameters → :class:`~causalrl.regime.Regime` samplers.
 
 Simulation-based inference (SBI) and NumPyro produce a *posterior over environment parameters* — a
 cloud of calibrated configurations consistent with observed data. This bridge turns that cloud into
@@ -18,9 +18,9 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 
-from causalrl.identification.bounds import Interval
+from causalrl._typing import FloatArray
+from causalrl.bounds.partial import Interval
 from causalrl.regime import Regime
 
 __all__ = [
@@ -31,7 +31,6 @@ __all__ = [
     "regimes_from_sbi_posterior",
 ]
 
-FloatArray = NDArray[np.float64]
 PosteriorSamples = Mapping[str, Any] | tuple[Any, Sequence[str]]
 
 

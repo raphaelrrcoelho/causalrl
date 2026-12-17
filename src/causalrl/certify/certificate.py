@@ -1,8 +1,8 @@
-"""The unified :class:`Certificate` and its parts (plan §5.2; invariants I1-I3).
+"""The unified :class:`Certificate` and its parts.
 
 One serializable certificate type: it records the claim, the structured estimand, an epistemic
-``kind`` (I2), the numeric result, the assumptions consumed, and either a ``witness`` (why the
-claim holds) or a ``hedge`` (why it was refused or weakened, incl. I3 target downgrades). Shipped
+``kind``, the numeric result, the assumptions consumed, and either a ``witness`` (why the
+claim holds) or a ``hedge`` (why it was refused or weakened, including target downgrades). Shipped
 bespoke certificates adapt into this type; every new inferential routine returns it.
 """
 
@@ -15,9 +15,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
-from causalrl.identification.bounds import Interval
+from causalrl.bounds.partial import Interval
 
 _SCHEMA_VERSION = 1
 
@@ -27,7 +27,7 @@ def _empty_dict() -> dict[str, Any]:
 
 
 class Kind(enum.Enum):
-    """Epistemic status of a certificate's claim (I2). Never conflate the three."""
+    """Epistemic status of a certificate's claim. Never conflate the three."""
 
     IDENTIFIED = "identified"  # point-identified under the stated graph/assumptions
     BOUNDED = "bounded"  # partial identification under an explicit sensitivity budget
@@ -39,8 +39,8 @@ class EstimandSpec:
     """What a certificate is about.
 
     Named ``EstimandSpec`` to avoid colliding with the shipped identification
-    :class:`causalrl.identification.id_algorithm.Estimand`. ``target`` is the functional
-    (``mean``/``quantile``/``tail``); only ``mean`` is used before Phase 1.
+    :class:`causalrl.identification.estimand.Estimand`. ``target`` is the functional
+    (``mean``/``quantile``/``tail``).
     """
 
     query: str  # see | do | counterfactual | policy_value | transport | equilibrium
@@ -69,7 +69,7 @@ class Witness:
 
 @dataclass(frozen=True)
 class Hedge:
-    """Why a claim was refused or weakened (subsumes the shipped act/abstain verdict; I3)."""
+    """Why a claim was refused or weakened (subsumes the act/abstain verdict)."""
 
     reason: str
     detail: dict[str, Any] | None = None
@@ -78,7 +78,7 @@ class Hedge:
 
 @dataclass(frozen=True)
 class Provenance:
-    """Reproducibility record (I8): library version, seeds, data/graph fingerprints, timestamp."""
+    """Reproducibility record: library version, seeds, data/graph fingerprints, timestamp."""
 
     library_version: str
     seeds: tuple[int, ...] = ()
@@ -137,7 +137,7 @@ def _format_value(v: float | Interval | None) -> str | None:
 
 @dataclass(frozen=True)
 class Certificate:
-    """A serializable certified claim (plan §5.2)."""
+    """A serializable certified claim."""
 
     claim: str
     estimand: EstimandSpec
@@ -150,6 +150,15 @@ class Certificate:
     hedge: Hedge | None
     provenance: Provenance
     ci: Interval | None = None  # optional confidence interval for `value` at level `alpha`
+
+    @property
+    def certified(self) -> bool:
+        """Whether the claim holds without a hedge: the one pass/fail flag every result shares."""
+        return self.hedge is None
+
+    def to_certificate(self) -> Certificate:
+        """Itself: a :class:`Certificate` trivially satisfies :class:`SupportsCertificate`."""
+        return self
 
     def __str__(self) -> str:
         parts = [f"[{self.kind.name}] {self.claim}"]
@@ -269,3 +278,14 @@ class Certificate:
     @staticmethod
     def from_json(s: str) -> Certificate:
         return Certificate.from_dict(json.loads(s))
+
+
+@runtime_checkable
+class SupportsCertificate(Protocol):
+    """A result that can state its verdict as a unified :class:`Certificate`.
+
+    Every certificate-bearing result type implements it, and
+    :func:`~causalrl.certify.as_certificate` dispatches through it.
+    """
+
+    def to_certificate(self) -> Certificate: ...

@@ -1,6 +1,6 @@
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false, reportUnknownMemberType=false
 """Causal-Gymnasium (CausalAILab) → :class:`~causalrl.data.dataset.ConfoundedTrajectoryDataset`
-adapter (DESIGN §7).
+adapter.
 
 Rolls out any Gymnasium-API env under a supplied behavior policy and logs each step into a tabular
 ``ConfoundedTrajectoryDataset`` — the offline structure the causal-MBRL probes and the certificate

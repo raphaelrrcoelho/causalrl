@@ -39,7 +39,7 @@ from __future__ import annotations
 from causaldata import nhefs
 
 from causalrl import ANMFit, CausalMBRLAgent, LinearGaussianFit, StructuralCausalModel, fit_scm
-from causalrl.scm.graph import CausalGraph
+from causalrl.graphs.causal_graph import CausalGraph
 
 CONFOUNDERS = [
     "sex",
