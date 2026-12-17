@@ -23,3 +23,8 @@ papers/*.pdf
 docs/frontier/
 docs/superpowers/
 experiments/
+
+# The equilibrium-counterfactuals paper (LaTeX, PDF and its frozen code artifact) is a separate
+# deliverable with its own copy of the code; it is kept locally, not in the library repo.
+docs/dev/equilibrium_counterfactuals/paper/
+.superpowers/
