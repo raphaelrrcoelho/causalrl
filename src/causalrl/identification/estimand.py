@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from causalrl._codes import integer_codes
 from causalrl.exceptions import CausalGraphError
 
 __all__ = ["Estimand"]
@@ -241,9 +242,10 @@ def product(terms: Sequence[Estimand]) -> Estimand:
 
 
 def empirical_joint(data: Mapping[str, np.ndarray], variables: Iterable[str]) -> Factor:
+    """The empirical joint pmf of integer-coded columns (``ValueError`` on a continuous one)."""
     names = tuple(sorted(variables))
     n = len(data[names[0]])
     counts: dict[tuple[int, ...], int] = defaultdict(int)
-    for row in range(n):
-        counts[tuple(int(data[name][row]) for name in names)] += 1
+    for row in zip(*(integer_codes(data[name], name).tolist() for name in names), strict=True):
+        counts[row] += 1
     return Factor(names, {key: count / n for key, count in counts.items()})

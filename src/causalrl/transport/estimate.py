@@ -23,6 +23,7 @@ from typing import Any
 
 import numpy as np
 
+from causalrl._codes import integer_codes
 from causalrl._typing import FloatArray
 from causalrl.certify.certificate import (
     Assumption,
@@ -62,7 +63,7 @@ __all__ = [
 
 
 def _strata_keys(data: Mapping[str, Any], z_vars: list[str]) -> list[tuple[int, ...]]:
-    cols = [np.rint(np.asarray(data[z], dtype=np.float64)).astype(int).tolist() for z in z_vars]
+    cols = [integer_codes(data[z], z).tolist() for z in z_vars]
     return [tuple(k) for k in zip(*cols, strict=True)]
 
 
@@ -79,7 +80,8 @@ def transport_gcomp(
 
     ``conditional`` supplies the outcome conditionals (the source); ``marginal`` supplies ``P(z)``
     (the source itself for ``direct`` transport, the target for ``adjustment``). Renormalises over
-    strata present in both. Raises ``ValueError`` if the treated arm or the overlap is empty.
+    strata present in both. Raises ``ValueError`` if the treated arm or the overlap is empty, or if
+    an adjustment column is not integer-coded (a continuous one has no strata to sum over).
     """
     xc = np.asarray(conditional[treatment], dtype=np.float64)
     yc = np.asarray(conditional[outcome], dtype=np.float64)

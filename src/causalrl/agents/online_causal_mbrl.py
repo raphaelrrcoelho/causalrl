@@ -530,10 +530,10 @@ def _columns(buffer: Mapping[str, list[float]]) -> dict[str, np.ndarray]:
 def _total_variation(a: np.ndarray, b: np.ndarray) -> float:
     """Empirical total-variation distance between two samples, on a histogram they share.
 
-    Deliberately not :func:`causalrl.discovery._total_variation`, which bins by ``int(value)``.
-    That is exact for the integer-valued marginals ``discover_interventional``'s shift test
-    compares, but the outcome of a fitted SCM is generally continuous and truncating toward zero
-    would merge values that differ -- reporting agreement the members do not have. See
+    Deliberately not :func:`causalrl.discovery._total_variation`, which compares integer
+    codes and refuses anything else. That is exact for the integer-valued marginals
+    ``discover_interventional``'s shift test compares, but the outcome of a fitted SCM is generally
+    continuous. See
     :data:`_TV_BINS` for what the shared binning does and does not license.
     """
     edges = np.histogram_bin_edges(np.concatenate([a, b]), bins=_TV_BINS)

@@ -9,6 +9,8 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
+from causalrl._codes import integer_codes
+
 
 def conditional_mutual_information(
     data: Mapping[str, np.ndarray], x: str, y: str, z: Sequence[str]
@@ -21,20 +23,22 @@ def conditional_mutual_information(
     constant factor sets how large a problem ``discover`` can take at all. The counts are sparse
     (only cells that occur are materialised), so the memory cost follows the data rather than the
     product of the variables' level counts.
+
+    Raises ``ValueError`` on a column that is not integer-coded; it is never truncated.
     """
-    xs = np.asarray(data[x]).ravel()
-    ys = np.asarray(data[y]).ravel()
+    xs = integer_codes(data[x], x)
+    ys = integer_codes(data[y], y)
     n = int(xs.size)
     if n == 0:
         return 0.0
-    _, xcode = np.unique(xs.astype(np.int64), return_inverse=True)
-    _, ycode = np.unique(ys.astype(np.int64), return_inverse=True)
+    _, xcode = np.unique(xs, return_inverse=True)
+    _, ycode = np.unique(ys, return_inverse=True)
     # Mix the conditioning columns into one integer key, then re-factorise it. A row-wise
     # np.unique(axis=0) would do the same job but sorts a structured view of the whole block,
     # which costs several times more than sorting the int64 keys it produces.
     zcode = np.zeros(n, dtype=np.int64)
     for name in z:
-        _, column = np.unique(np.asarray(data[name]).ravel().astype(np.int64), return_inverse=True)
+        _, column = np.unique(integer_codes(data[name], name), return_inverse=True)
         column = column.astype(np.int64).ravel()
         zcode = zcode * (int(column.max()) + 1) + column
     if z:
