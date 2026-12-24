@@ -275,6 +275,7 @@ _API: dict[str, dict[str, str]] = {
         "collect_transitions": "causalrl.data.transitions",
         "DynamicsGraph": "causalrl.dynamics.graph",
         "learn_dynamics_graph": "causalrl.dynamics.graph",
+        "localize_dynamics_shift": "causalrl.dynamics.shift",
         "StatePartition": "causalrl.dynamics.abstraction",
         "partition_state": "causalrl.dynamics.abstraction",
         "CausalStateAbstraction": "causalrl.dynamics.abstraction",
@@ -479,6 +480,7 @@ if _TYPE_CHECKING:
     from causalrl.dynamics.graph import learn_dynamics_graph as learn_dynamics_graph
     from causalrl.dynamics.model import AdditiveNoiseDynamics as AdditiveNoiseDynamics
     from causalrl.dynamics.model import fit_dynamics_model as fit_dynamics_model
+    from causalrl.dynamics.shift import localize_dynamics_shift as localize_dynamics_shift
     from causalrl.envs.base import CausalEnv as CausalEnv
     from causalrl.envs.base import ConfoundedMDP as ConfoundedMDP
     from causalrl.envs.columnar import ColumnarSimulator as ColumnarSimulator

@@ -12,6 +12,8 @@ depends on. The answers feed straight into training:
   Gymnasium env down to them.
 * :func:`fit_dynamics_model` -- an additive-noise mechanism per output on that graph, with
   abduction and counterfactuals; :mod:`causalrl.augment` turns it into extra training data.
+* :func:`localize_dynamics_shift` -- given logs from two environments, which of those mechanisms
+  differ between them.
 
 The environment :class:`~causalrl.envs.suite.factored.DistractorReachEnv` has one coordinate of
 every kind and exposes its true graph, for checking the learner against ground truth.
@@ -21,6 +23,7 @@ from causalrl.data.transitions import FactoredTransitions, collect_transitions
 from causalrl.dynamics.abstraction import CausalStateAbstraction, StatePartition, partition_state
 from causalrl.dynamics.graph import REWARD, DynamicsGraph, EdgeTest, learn_dynamics_graph
 from causalrl.dynamics.model import AdditiveNoiseDynamics, fit_dynamics_model
+from causalrl.dynamics.shift import localize_dynamics_shift
 
 __all__ = [
     "REWARD",
@@ -33,5 +36,6 @@ __all__ = [
     "collect_transitions",
     "fit_dynamics_model",
     "learn_dynamics_graph",
+    "localize_dynamics_shift",
     "partition_state",
 ]
