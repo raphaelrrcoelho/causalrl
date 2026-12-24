@@ -3,9 +3,11 @@
 This page separates implemented guarantees from research demonstrations and unsupported
 extensions.
 
-The public API — the names exported from the top-level `causalrl` package — is considered stable
-under [semantic versioning](https://semver.org). It is released as **v0.99.0**, a humble step short
-of a 1.0 tag while the API settles in real use.
+The public API — the names exported from the top-level `causalrl` package — follows
+[semantic versioning](https://semver.org): a breaking change to an exported name moves the major
+version. These pages describe the `main` branch; the
+[changelog](https://github.com/raphaelrrcoelho/causalrl/blob/main/CHANGELOG.md) says what has been
+released.
 
 ## Stable Contracts
 

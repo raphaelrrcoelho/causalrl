@@ -9,7 +9,7 @@ entry:
   author  = {Coelho, Raphael},
   title   = {{causalrl}: Causal Reinforcement Learning -- the 9-Task Causal RL Taxonomy, Made Runnable},
   year    = {2026},
-  version = {0.99.0},
+  version = {3.0.0},
   license = {MIT},
   url     = {https://github.com/raphaelrrcoelho/causalrl}
 }

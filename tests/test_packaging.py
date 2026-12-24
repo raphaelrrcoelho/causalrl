@@ -32,3 +32,12 @@ def test_public_library_metadata_and_documentation_surface_exist():
         ".github/workflows/publish.yml",
     ):
         assert (root / path).exists(), f"missing public library surface: {path}"
+
+
+def test_the_version_users_are_told_to_cite_is_the_packaged_one():
+    root = Path(__file__).parents[1]
+    config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    version = config["project"]["version"]
+
+    assert f'version: "{version}"' in (root / "CITATION.cff").read_text(encoding="utf-8")
+    assert f"version = {{{version}}}" in (root / "docs/citing.md").read_text(encoding="utf-8")
