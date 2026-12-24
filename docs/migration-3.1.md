@@ -1,11 +1,17 @@
 # Migrating to causalrl 3.1
 
-3.1 breaks nothing. Code written for 3.0 runs unchanged; where a name or module moved, the old path
-still works and emits a `DeprecationWarning` that names the new one. Every old path is removed in
-4.0. Run your tests with `-W error::DeprecationWarning` to find what to update.
+Code written for 3.0 keeps working: where a public name or module moved, the old path still works and
+emits a `DeprecationWarning` that names the new one. Every old path is removed in 4.0. Run your tests
+with `-W error::DeprecationWarning` to find what to update.
+
+The exceptions are inputs that used to produce a wrong answer silently and now raise, above all a
+continuous column passed to a discrete routine. They are listed under
+[Behaviour you may notice](#behaviour-you-may-notice).
 
 **Imports from `causalrl` itself did not move.** `from causalrl import X` is the stable surface;
-everything on this page concerns deeper module paths.
+everything on this page concerns deeper module paths. Underscore-prefixed names were never public, and
+some moved without an alias (`causalrl.identification._separation`, `causalrl.estimate._stats`, the
+private helpers of `causalrl.discovery`).
 
 ## Modules that moved
 
@@ -57,7 +63,6 @@ the old module warns and returns the same object. (`Estimand` now lives in
 | --- | --- |
 | `is_identifiable_effect(g, X, Y)` | `is_identifiable(g, X, Y)` |
 | `is_gid_identifiable(g, X, Y, experiments)` | `is_identifiable(g, X, Y, experiments=experiments)` |
-| `PayoffError` | `PayoffUncertainty` (`causalrl.magames.cce`): a bound, not an exception |
 | `causalrl.state.TransitionBatch` | `FactoredTransitions` (`causalrl.data`), which `unpack_transitions` now returns |
 | `causalrl.run_m0_kill_gate` and the other `run_m*` | `causalrl.eval.mbrl_probe` |
 
@@ -74,10 +79,6 @@ transport functions take either a `SelectionDiagram` or a graph plus `selection=
 - **The tabular back-door agents raise on a continuous adjustment column** that leaves no two actions
   in the same stratum; every action used to get the same value. Bin it, or pass
   `continuous_confounder=True` to `CausalMBRLAgent`.
-- **`learn_dynamics_graph` can return fewer edges.** Outputs whose residuals are serially correlated
-  are tested with a robust variance and named in `dependent_noise`. `noise="independent"` restores
-  the previous linear and quadratic tests exactly. `test="gcm"` changes on every log: its penalty and
-  folds are chosen differently.
 - **Batch agents' `fit` returns the agent**, so `agent = Agent(...).fit(data)` works everywhere.
   Code that ignored the return value is unaffected.
 - **The Beta–Bernoulli agents reject rewards outside `[0, 1]`** instead of updating a posterior

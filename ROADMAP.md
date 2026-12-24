@@ -16,7 +16,7 @@ adapting only the mechanisms that changed (Lu, Huang, Zhang, Schölkopf and co-a
 home. **Usage:** most of the surface either plans inside a model the library owns or certifies a
 policy trained elsewhere; little of it plugs *into* the training loop of an existing RL stack.
 
-## 3.1 (in progress)
+## 3.1 (released 2026-12-24)
 
 - **One home per concept.** `transport/`, `bounds/` and `graphs/` hold their code instead of
   re-exporting it from `identification/` and `scm/`; `discovery` is a package split by algorithm.
