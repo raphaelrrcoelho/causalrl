@@ -1,7 +1,7 @@
 """Pure-numpy statistics helpers, so the core needs no scipy.
 
 The inverse standard-normal CDF (confidence-interval critical values), the normal and chi-square
-upper tails (test p-values), and the Wald interval every point estimator reports.
+upper tails and the ``F`` tail (test p-values), and the Wald interval every point estimator reports.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from numpy.typing import NDArray
 
 from causalrl.bounds.partial import Interval
 
-__all__ = ["chi2_sf", "norm_ppf", "normal_ci", "normal_sf"]
+__all__ = ["chi2_sf", "f_sf", "norm_ppf", "normal_ci", "normal_sf"]
 
 # Acklam's rational approximation to the inverse standard-normal CDF (relative error < 1.15e-9
 # over the whole open interval). Peter J. Acklam, "An algorithm for computing the inverse normal
@@ -111,3 +111,42 @@ def chi2_sf(x: float, df: int) -> float:
     k = float(df)
     z = ((x / k) ** (1.0 / 3.0) - (1.0 - 2.0 / (9.0 * k))) / math.sqrt(2.0 / (9.0 * k))
     return min(1.0, max(0.0, normal_sf(z)))
+
+
+def _beta_fraction(x: float, a: float, b: float) -> float:
+    """Continued fraction of the incomplete beta function, by the modified Lentz recurrence.
+
+    Converges fast for ``x < (a + 1) / (a + b + 2)``; :func:`f_sf` uses the symmetry
+    ``I_x(a, b) = 1 - I_{1-x}(b, a)`` to stay on that side.
+    """
+    tiny = 1e-300
+    c, d = 1.0, 1.0 - (a + b) * x / (a + 1.0)
+    d = 1.0 / (d if abs(d) > tiny else tiny)
+    h = d
+    for m in range(1, 1000):
+        even = m * (b - m) * x / ((a + 2 * m - 1.0) * (a + 2 * m))
+        odd = -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1.0))
+        for term in (even, odd):
+            d = 1.0 + term * d
+            d = 1.0 / (d if abs(d) > tiny else tiny)
+            c = 1.0 + term / c
+            c = c if abs(c) > tiny else tiny
+            h *= c * d
+        if abs(c * d - 1.0) < 1e-14:
+            break
+    return h
+
+
+def f_sf(x: float, df1: int, df2: int) -> float:
+    """Upper tail ``P(F_{df1, df2} > x)``, through the regularised incomplete beta function."""
+    if x <= 0.0 or df1 <= 0 or df2 <= 0:
+        return 1.0
+    a, b = df2 / 2.0, df1 / 2.0
+    w = df2 / (df2 + df1 * x)  # P(F > x) = I_w(a, b)
+    log_front = (
+        math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(w) + b * math.log1p(-w)
+    )
+    front = math.exp(log_front)
+    if w < (a + 1.0) / (a + b + 2.0):
+        return min(1.0, front * _beta_fraction(w, a, b) / a)
+    return min(1.0, max(0.0, 1.0 - front * _beta_fraction(1.0 - w, b, a) / b))
