@@ -100,7 +100,7 @@ see the [causal-MBRL results note](docs/results/causal-mbrl.md).
 | Confounded offline agent | One front-door → back-door / discovery / transport / function-approx / sequential | `CausalMBRLAgent` |
 | Learned world model | Fit an SCM from logs, then act in it as a Gymnasium env | `fit_scm`, `orient`, `counterfactual_interval` |
 | Learn the model while acting | Refit the I-MEC from the agent's own experiments; Thompson-sample over structure | `OnlineCausalMBRL` |
-| Causal dynamics | Learn the factored-MDP graph; reduce the state to what reaches reward | `learn_dynamics_graph`, `partition_state`, `CausalStateAbstraction` |
+| Causal dynamics | Learn the factored-MDP graph; reduce the state to what reaches reward; find which mechanisms changed | `learn_dynamics_graph`, `partition_state`, `CausalStateAbstraction`, `localize_dynamics_shift` |
 | Counterfactual augmentation | CoDA swaps and abduction-based counterfactual actions, into any replay buffer | `coda_augment`, `counterfactual_actions`, `add_to_replay_buffer` |
 | 1 — Offline→online | Learn from confounded logs via causal bounds | `UCDTR`, `DOVI`, `DeepDeconfoundedQ` |
 | 2 — Where to intervene | POMIS / MIS, incl. non-manipulable variables | `pomis`, `minimal_intervention_sets` |

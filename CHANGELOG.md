@@ -67,6 +67,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`examples/empirical_game_pool.py`** — the measured case end to end: a thin round-robin abstains
   where a thick one certifies, and a truncated action grid is caught by its own boundary mass.
 
+- **`localize_dynamics_shift`** (`causalrl.dynamics`, exported top-level) -- which of an
+  environment's mechanisms differ between two or more logs of transitions, tested on a
+  `DynamicsGraph`: every next-state coordinate and the reward, each for a moved regression and for a
+  changed noise level (`mean_p_value` / `spread_p_value` on the report). Only mechanisms are tested,
+  so logs from two policies in one environment report no shift. The negative is recorded: when a slow
+  influence is missing from the state *and* the policies differ, an unchanged mechanism does look
+  shifted; the report marks those nodes `dependent_noise`.
+- **`localize_mechanism_shift(..., method="regression")`** -- the same test for continuous columns on
+  a `CausalGraph`. `ShiftReport.selection` feeds `identify_transport` as before.
+
 - **`FactoredTransitions` is the one columnar transition type** (`causalrl.data`). Named
   state/action coordinates, discrete or continuous actions, and now a `truncated` column kept
   apart from `dones` (a time limit is not an absorbing state: `not_done` is `0` only at a
@@ -99,7 +109,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`docs/migration-3.1.md`** -- every moved, split and renamed path, and the behaviour changes
   below.
 
+### Fixed
+- **A continuous column is refused, not truncated, by the discrete routines.**
+  `conditional_mutual_information`, `discover`, `discover_latent`, `discover_interventional`,
+  `localize_mechanism_shift`, `estimate_effect` (and the gID and transport estimators beside it),
+  `transport_gcomp`, `BehavioralCloning` and `CausalImitator` cast to `int`, so a confounder on
+  `[0, 0.45]` became a constant and the answer came back confident and wrong: "no shift, p = 1.0"
+  for a mechanism whose slope had flipped, no edge between columns correlated at 0.96. They now
+  raise `ValueError` naming the column. Integral floats (`0.0`, `1.0`) still pass.
+- **The tabular back-door agents refuse a continuous adjustment column** when no two actions share a
+  stratum. Every row was a stratum of its own, so all actions got the same value: an effect of 0.3
+  came back as a tie and arm 0. `DiscoveryBackdoorAgent` still takes a continuous *outcome*; it no
+  longer puts variables later than the treatment into the structure search, where they are not needed.
+- **`learn_dynamics_graph` no longer invents edges when the noise is serially correlated.** The
+  tests assumed independent rows. With AR(0.8) noise the default test put a false edge in 99% of
+  graphs (4 states, 2,000 steps, 150 runs); it now does in 6%, against 4% on independent noise.
+  Per-edge false positives are 4-7% across the noise models tried (nominal 5%), except 10% for weak
+  correlation, AR(0.3), on 300 rows, which is too faint to detect there. `noise="auto"` checks each
+  output's residuals for persistence within episodes and switches to an autocorrelation-robust
+  variance where needed; the outputs it switched are listed in `DynamicsGraph.dependent_noise`, a
+  sign that the state is missing something slow or that `test` is too rigid. It reads row order, so
+  a shuffled log defeats it.
+- **`test="gcm"` is close to its level.** A fixed light ridge on 200 features overfitted both
+  regressions and rejected 11% of absent edges on clean data. The penalty is now chosen by
+  generalised cross-validation, over five folds of contiguous blocks: 6% on 2,000 clean steps, and
+  up to 9% on 300 or with strongly correlated noise.
+- **A mechanism that fits exactly no longer has its rounding error tested for edges.**
+
 ### Changed
+- **`learn_dynamics_graph` factorises the design once** instead of refitting two regressions per
+  edge. The linear and quadratic statistics are the same to rounding. With 40 coordinates and 5,000
+  steps the quadratic test takes about 5 s of CPU for all 1,681 edges; it took about 2 s for each.
 - **One home per concept.** The packages that used to re-export code living elsewhere now hold it:
   `causalrl.transport` owns the transportability decision (`transport/formula.py`, was
   `identification/transport.py`) and the transfer-regret certificate (`transport/regret.py`, was
