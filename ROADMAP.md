@@ -24,7 +24,12 @@ policy trained elsewhere; little of it plugs *into* the training loop of an exis
 - **`causalrl.dynamics`** -- learn the dynamics graph `(s_t, a_t) -> (s_{t+1}, r_t)` from logged
   transitions with conditional-independence tests; partition the state into
   controllable / reward-relevant parts; reduce a Gymnasium observation to the action-sufficient
-  coordinates; fit an additive-noise dynamics model on the learned graph.
+  coordinates; fit an additive-noise dynamics model on the learned graph. The edge tests hold their
+  level when the noise is serially correlated, and say which outputs it was found in.
+- **Shift localisation for continuous data.** `localize_dynamics_shift` tests which mechanisms of a
+  learned dynamics graph differ between two logs; `localize_mechanism_shift(method="regression")`
+  does it for columns on a causal graph. The discrete routines refuse a continuous column instead of
+  truncating it.
 - **`causalrl.augment`** -- counterfactual data augmentation for any off-policy learner: CoDA-style
   swaps of independent sub-processes and SCM-abduction counterfactuals for unlogged actions, with
   an adapter into Stable-Baselines3 replay buffers (d3rlpy's episode-structured dataset is
@@ -43,8 +48,12 @@ policy trained elsewhere; little of it plugs *into* the training loop of an exis
 
 ## Next
 
-- **Few-shot transfer (AdaRL-style).** `localize_mechanism_shift` already says *which* mechanisms
-  shifted between domains; refit only those from a handful of target transitions and re-plan.
+- **Few-shot transfer (AdaRL-style).** `localize_dynamics_shift` says *which* mechanisms of a
+  learned dynamics model shifted; refit only those from a handful of target transitions, keep the
+  rest, and re-plan. Two things to settle first, both measured while building it: with 30 target
+  steps it finds a halved action effect only about 60% of the time, so the refit must cope with a
+  missed shift; and a hidden slow influence plus a new policy is reported as a shift that is not
+  there.
 - **Deconfounding world model** (Lu, Schölkopf & Hernández-Lobato 2018). A sequential latent-variable
   model with a latent confounder of observation, action and reward, and `do(a)` rollouts that
   integrate it out; torch, behind the `[torch]` extra.

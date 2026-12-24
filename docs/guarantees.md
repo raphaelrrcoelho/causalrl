@@ -3,9 +3,11 @@
 This page separates implemented guarantees from research demonstrations and unsupported
 extensions.
 
-The public API — the names exported from the top-level `causalrl` package — is considered stable
-under [semantic versioning](https://semver.org). It is released as **v0.99.0**, a humble step short
-of a 1.0 tag while the API settles in real use.
+The public API — the names exported from the top-level `causalrl` package — follows
+[semantic versioning](https://semver.org): a breaking change to an exported name moves the major
+version. These pages describe the `main` branch; the
+[changelog](https://github.com/raphaelrrcoelho/causalrl/blob/main/CHANGELOG.md) says what has been
+released.
 
 ## Stable Contracts
 
@@ -124,6 +126,15 @@ stated scope; conservative helpers return `None` or raise outside that scope rat
   R1-R10 (Zhang 2008, sound and complete for latent confounders and selection bias): `a <-> b` marks
   a latent confounder and a circle endpoint is undetermined by the equivalence class. Validated
   against the true MAG of the data-generating DAG-with-latents (the M-bias collider among them).
+  All three take integer-coded columns and raise on a continuous one.
+- **Dynamics graph and shift localisation.** `learn_dynamics_graph` runs one calibrated test per
+  possible edge of a factored MDP, assuming the logged state is Markov, the action varies given the
+  state, and no edges within a time step. Serially correlated noise is detected from the row order
+  and corrected for, which controls false edges but does not reveal the missing influence.
+  `localize_dynamics_shift` and `localize_mechanism_shift(method="regression")` test whether a
+  mechanism's conditional mean or noise level differs between logs. An unreported shift is not
+  evidence of invariance, and a hidden slow influence combined with a changed policy is reported as a
+  shift of an unchanged mechanism. Error rates are measured by simulation, not proved.
 - **Causal imitation.** `is_imitable` / `imitation_backdoor_set` decide imitability via the
   π-backdoor criterion (an observed back-door-admissible set); `CausalImitator` clones `P(A | Z)`.
 - **Causal curriculum.** `causal_curriculum` orders skills by the causal topological order;

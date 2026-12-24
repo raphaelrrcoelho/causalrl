@@ -141,6 +141,9 @@ def stratum_action_values(
     instead of summed away, which is what lets ``act`` condition on an observation. On a positivity
     gap (an action never played in a stratum) the stratum's marginal mean stands in, matching
     :func:`backdoor_value`.
+
+    A continuous column puts every row in a stratum of its own. The marginal mean then stands in
+    everywhere and all actions tie, whatever their effects, so that raises ``ValueError``.
     """
     if not variables:
         return {}
@@ -148,14 +151,28 @@ def stratum_action_values(
     y = np.asarray(data[outcome], dtype=float)
     strata = np.stack([np.asarray(data[v]) for v in variables], axis=1)
     table: dict[tuple[Any, ...], tuple[float, ...]] = {}
+    compared = False
     for stratum in np.unique(strata, axis=0):
         in_z = np.all(strata == stratum, axis=1)
         marginal = float(y[in_z].mean())
         cells = [in_z & (actions == a) for a in range(n_actions)]
+        compared = compared or sum(bool(cell.any()) for cell in cells) > 1
         table[tuple(scalar(v) for v in stratum)] = tuple(
             float(y[cell].mean()) if cell.any() else marginal for cell in cells
         )
+    fractional = [v for v in variables if _is_fractional(data[v])]
+    if fractional and not compared and np.unique(actions).size > 1:
+        raise ValueError(
+            f"no two actions share a stratum of {fractional}: the values look continuous, so every "
+            "action would get the same estimate. Bin them, or use FunctionApproxBackdoorAgent "
+            "(CausalMBRLAgent(..., continuous_confounder=True))"
+        )
     return table
+
+
+def _is_fractional(column: Any) -> bool:
+    values = np.asarray(column)
+    return values.dtype.kind == "f" and bool(np.any(values != np.rint(values)))
 
 
 def stratum_action(

@@ -202,8 +202,16 @@ class DiscoveryBackdoorAgent(BatchAgent):
 
         Temporal tiering is standard domain knowledge in DTR / medicine and makes adjustment-set
         recovery reliable (pure interventional edge-orientation was not, on this graph).
+
+        Variables in tiers after the treatment's, the outcome among them, are left out of the
+        search. Nothing later can be a parent of the treatment or of its covariates, so nothing
+        later is needed to separate them; and the outcome may then be continuous. Every variable
+        that is searched must be integer-coded.
         """
-        cpdag = discover(data, self.variables, threshold=threshold)
+        tier_of = {v: i for i, group in enumerate(tiers) for v in group}
+        later = {v for v, tier in tier_of.items() if tier > tier_of[self.treatment]}
+        searched = [v for v in self.variables if v not in later]
+        cpdag = discover(data, searched, threshold=threshold)
         neighbours: set[str] = set()
         for a, b in cpdag.directed_edges:
             if self.treatment in (a, b):
@@ -211,7 +219,6 @@ class DiscoveryBackdoorAgent(BatchAgent):
         for edge in cpdag.undirected_edges:
             if self.treatment in edge:
                 neighbours.update(v for v in edge if v != self.treatment)
-        tier_of = {v: i for i, group in enumerate(tiers) for v in group}
         adj = [v for v in neighbours if tier_of[v] < tier_of[self.treatment]]
         self.adjustment = tuple(sorted(adj))
         self.values = [

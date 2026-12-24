@@ -19,6 +19,7 @@ from typing import Any
 
 import numpy as np
 
+from causalrl._codes import integer_codes
 from causalrl.agents.base import BatchAgent
 
 __all__ = ["BehavioralCloning", "CausalImitator"]
@@ -34,7 +35,7 @@ class BehavioralCloning(BatchAgent):
 
     def fit(self, demonstrations: Mapping[str, np.ndarray], *, action: str) -> BehavioralCloning:
         """Clone the demonstrated action frequencies; returns ``self``."""
-        actions = np.asarray(demonstrations[action]).astype(int)
+        actions = integer_codes(demonstrations[action], action)
         counts = np.bincount(actions, minlength=self.n_actions).astype(float)
         self._probs = counts / counts.sum()
         return self
@@ -59,10 +60,10 @@ class CausalImitator(BatchAgent):
 
     def fit(self, demonstrations: Mapping[str, np.ndarray], *, action: str) -> CausalImitator:
         """Clone ``P(A | Z)`` per observed stratum of the adjustment set; returns ``self``."""
-        actions = np.asarray(demonstrations[action]).astype(int)
+        actions = integer_codes(demonstrations[action], action)
         marginal = np.bincount(actions, minlength=self.n_actions).astype(float)
         self._marginal = marginal / marginal.sum()
-        z_columns = [np.asarray(demonstrations[z]).astype(int) for z in self._adjustment]
+        z_columns = [integer_codes(demonstrations[z], z) for z in self._adjustment]
         counts: dict[tuple[int, ...], np.ndarray] = {}
         for i in range(len(actions)):
             key = tuple(int(column[i]) for column in z_columns)
@@ -73,6 +74,6 @@ class CausalImitator(BatchAgent):
         return self
 
     def act(self, observation: dict[str, Any]) -> int:
-        key = tuple(int(observation[z]) for z in self._adjustment)
+        key = tuple(int(integer_codes(observation[z], z)[0]) for z in self._adjustment)
         probs = self._conditional.get(key, self._marginal)
         return int(self._rng.choice(self.n_actions, p=probs))

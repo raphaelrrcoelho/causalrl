@@ -3,6 +3,8 @@
 `causalrl` learns causal structure from discrete observational data by constraint-based search,
 testing conditional independence with conditional mutual information. See
 [Guarantees And Scope](guarantees.md) for the precise contract (faithfulness, the thresholded test).
+A continuous column raises `ValueError`: bin it first, and read the result as being about the bins.
+For the one-step graph of a continuous-state MDP, use `learn_dynamics_graph` instead.
 
 ## PC — assuming no latent confounders
 

@@ -371,6 +371,8 @@ one-call front door over the layers below.
 
 ::: causalrl.dynamics.model.fit_dynamics_model
 
+::: causalrl.dynamics.shift.localize_dynamics_shift
+
 ::: causalrl.envs.suite.factored.DistractorReachEnv
 
 ## Counterfactual Data Augmentation

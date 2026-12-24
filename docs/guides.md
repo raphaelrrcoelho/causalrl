@@ -144,6 +144,11 @@ with its own abducted noise, through a model fitted on that graph. Fitted Q-iter
 the reduced, augmented data beats the full-state learner by a wide margin, and is untouched when the
 `shadow` coordinate it never reads changes mechanism at deployment.
 
+The edge tests check each output for serially correlated noise and correct for it. If
+`graph.dependent_noise` is not empty, the state may be missing a slow influence, or `test` may be too
+rigid for the mechanism. To see which mechanisms changed in a new environment, pass both logs and the
+graph to `localize_dynamics_shift`.
+
 The guide's negative is the point: the same augmentation through a graph missing the true edge
 `a -> x'` passes the fitted-model fidelity gate (that mechanism still fits well) and produces the
 worst policy of the four. Counterfactual augmentation is exactly as good as the graph.

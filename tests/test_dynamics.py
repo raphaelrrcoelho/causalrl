@@ -139,15 +139,14 @@ def test_learns_the_true_graph_of_the_distractor_env(
 
 def test_linear_test_is_fooled_by_the_curved_reward(logged: FactoredTransitions) -> None:
     # reward = -(x - 1)**2: the linear test's misfit leaks into false reward edges at this n on at
-    # least one seed, which is exactly why "quadratic" is the default.
-    fooled = [
-        learn_dynamics_graph(
-            collect_transitions(DistractorReachEnv(seed=s), 4000, seed=s), test="linear"
-        ).parents[REWARD]
-        != {"s0"}
-        for s in range(3)
-    ]
-    assert any(fooled)
+    # least one seed, which is exactly why "quadratic" is the default. The misfit drifts with x, so
+    # the default noise check sees it as serial correlation: that keeps the false edges out, and
+    # naming the reward in `dependent_noise` is the cue to try a more flexible test.
+    logs = [collect_transitions(DistractorReachEnv(seed=s), 4000, seed=s) for s in range(3)]
+    plain = [learn_dynamics_graph(log, test="linear", noise="independent") for log in logs]
+    assert any(g.parents[REWARD] != {"s0"} for g in plain)
+    checked = [learn_dynamics_graph(log, test="linear") for log in logs]
+    assert all(g.parents[REWARD] == {"s0"} and REWARD in g.dependent_noise for g in checked)
 
 
 def test_known_and_forbidden_override_the_tests(logged: FactoredTransitions) -> None:

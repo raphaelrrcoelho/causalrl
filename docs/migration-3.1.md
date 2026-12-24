@@ -66,6 +66,18 @@ transport functions take either a `SelectionDiagram` or a graph plus `selection=
 
 ## Behaviour you may notice
 
+- **Discrete routines raise `ValueError` on a continuous column** instead of truncating it: structure
+  discovery, `estimate_effect` and the transport estimators, `localize_mechanism_shift`, and the
+  imitation agents. If yours starts raising, its earlier answer came from the truncated data. Encode
+  or bin the column, or pass `method="regression"` to `localize_mechanism_shift`. A float column of
+  exact integers still passes; one with float noise (`2.9999999`) needs an explicit `np.rint`.
+- **The tabular back-door agents raise on a continuous adjustment column** that leaves no two actions
+  in the same stratum; every action used to get the same value. Bin it, or pass
+  `continuous_confounder=True` to `CausalMBRLAgent`.
+- **`learn_dynamics_graph` can return fewer edges.** Outputs whose residuals are serially correlated
+  are tested with a robust variance and named in `dependent_noise`. `noise="independent"` restores
+  the previous linear and quadratic tests exactly. `test="gcm"` changes on every log: its penalty and
+  folds are chosen differently.
 - **Batch agents' `fit` returns the agent**, so `agent = Agent(...).fit(data)` works everywhere.
   Code that ignored the return value is unaffected.
 - **The Beta–Bernoulli agents reject rewards outside `[0, 1]`** instead of updating a posterior

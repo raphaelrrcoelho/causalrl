@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
+from causalrl._codes import integer_codes
 from causalrl.discovery.classes import CPDAG
 from causalrl.discovery.pc import apply_meek_rules, discover
 from causalrl.exceptions import CausalGraphError
@@ -18,8 +19,8 @@ from causalrl.exceptions import CausalGraphError
 
 def _empirical_pmf(column: np.ndarray) -> dict[int, float]:
     counts: dict[int, int] = defaultdict(int)
-    for value in column:
-        counts[int(value)] += 1
+    for value in column.tolist():
+        counts[value] += 1
     n = len(column)
     return {k: c / n for k, c in counts.items()}
 
@@ -95,7 +96,12 @@ def discover_interventional(
             other = next(iter(edge - {target}))
             if other not in observational or other not in idata:
                 raise CausalGraphError(f"variable not in data: {other!r}")
-            shifted = _total_variation(observational[other], idata[other]) >= shift_threshold
+            shifted = (
+                _total_variation(
+                    integer_codes(observational[other], other), integer_codes(idata[other], other)
+                )
+                >= shift_threshold
+            )
             undirected.discard(edge)
             directed.add((target, other) if shifted else (other, target))
 

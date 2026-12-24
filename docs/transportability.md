@@ -30,6 +30,36 @@ print(estimand.render())  # mixes P_target(Z) with the invariant P_source(...)
 
 The shifted `Z` is taken from the target; the invariant `Y` mechanism from the source.
 
+## Finding what shifted
+
+The `selection` above was asserted. `localize_mechanism_shift` finds it from data, by testing each
+node of the graph for a difference in `P(node | parents)`. Integer-coded columns are the default;
+`method="regression"` takes continuous ones and tests the conditional mean and the noise level:
+
+```python
+import numpy as np
+from causalrl import CausalGraph, localize_mechanism_shift
+
+def domain(seed, slope):
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=1000)
+    return {"X": x, "Y": slope * x + 0.3 * rng.normal(size=1000)}
+
+graph = CausalGraph(directed_edges=[("X", "Y")])
+data = {"source": domain(0, 1.0), "target": domain(1, -1.0)}
+report = localize_mechanism_shift(data, graph=graph, method="regression")
+assert report.selection == {"Y"}  # goes straight into identify_transport(..., selection=...)
+```
+
+For logged transitions, `localize_dynamics_shift({"train": logs, "deploy": new_logs}, dynamics_graph)`
+does the same for every next-state coordinate and the reward. A different logging policy is not
+reported as a shift, because every test conditions on the state and action.
+
+Three limits. Not finding a shift is not evidence there is none, least of all from a short log. A
+change in the *shape* of the noise alone is invisible to the regression method. And if something slow
+is missing from the state, a new policy can make an unchanged mechanism look shifted; the nodes open
+to that reading carry `dependent_noise=True`.
+
 ## Surrogate experiments (mz)
 
 When a c-factor is a hedge that no observational distribution identifies, an experiment in a source
