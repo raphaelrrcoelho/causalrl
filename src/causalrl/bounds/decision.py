@@ -304,7 +304,8 @@ def certify_decision(
     """Certify whether a binary decision from confounded logs is robust to hidden confounding.
 
     ``rewards`` are the logged rewards ``Y_i``; ``actions`` is the binary arm indicator (1 = the
-    arm under test, 0 = baseline). The naive decision is the sign of the logged contrast
+    arm under test, 0 = baseline). Each supplied sequence must have one entry per reward.
+    The naive decision is the sign of the logged contrast
     ``E[Y | F=1] - E[Y | F=0]``. Supply at least one evidence source — they compose:
 
     * ``confounder_bins`` (a measured hidden variable ``Z``) or ``mi_cap`` (a structural cap on
@@ -331,6 +332,15 @@ def certify_decision(
         return certify_estimate(estimate, gamma_max=gamma_max)
     if rewards is None or actions is None:
         raise ValueError("pass rewards and actions (or a pre-built estimate)")
+    n = len(rewards)
+    for name, values in (
+        ("actions", actions),
+        ("confounder_bins", confounder_bins),
+        ("propensities", propensities),
+    ):
+        if values is not None and len(values) != n:
+            raise ValueError(f"{name} length ({len(values)}) must match rewards length ({n})")
+
     contrast = PolicyValueContrast.from_binary(
         rewards,
         actions,

@@ -119,6 +119,20 @@ class TestOrchestration:
         with pytest.raises(ValueError, match=r"confounder_bins|mi_cap|propensities"):
             certify_decision(y, f)
 
+    @pytest.mark.parametrize(
+        ("name", "values"),
+        [
+            ("actions", [0, 1, 0]),
+            ("confounder_bins", [0]),
+            ("propensities", np.full(5, 0.5)),
+        ],
+    )
+    def test_rejects_misaligned_logs(self, name, values):
+        logs = {"actions": [0, 1, 0, 1], "confounder_bins": [0, 0, 1, 1]}
+        logs[name] = values
+        with pytest.raises(ValueError, match=rf"{name}.*{len(values)}.*rewards.*4"):
+            certify_decision([0.0, 1.0, 0.5, 1.5], **logs)
+
     def test_requires_both_arms(self):
         y = np.array([0.1, 0.2, 0.3])
         f = np.array([1, 1, 1])  # no control arm

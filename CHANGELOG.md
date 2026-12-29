@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `certify_decision` now names the misaligned input (`actions`, `confounder_bins`, or
+  `propensities`) and reports its length alongside the length of `rewards`.
+
 ## [3.1.0] - 2026-12-24
 
 Causal structure inside the training loop: learn the graph of an environment's dynamics, reduce the
